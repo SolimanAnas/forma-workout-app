@@ -8,13 +8,20 @@ test.describe('Forma PWA', () => {
     await page.goto('./', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.app-header__brand')).toHaveText('FORMA');
 
-    await page.locator('.app-nav__item[href="#/exercises"]').click();
-    await expect(page.locator('.screen__title')).toHaveText('Exercises');
-    await expect(page.locator('.exercise-list .card')).toHaveCount(18);
-
     await page.locator('.app-nav__item[href="#/workout"]').click();
     await expect(page.locator('.screen__title')).toHaveText('Workout');
+    await expect(page.locator('a.pick-btn')).toHaveCount(18);
     await expect(page.locator('a.pick-btn').first()).toHaveAttribute('href', /#\/exercise\//);
+    await expect(page.locator('.app-nav__item[href="#/workout"]')).toHaveAttribute('aria-current', 'page');
+
+    // Search narrows the library; the old Exercises link still lands here.
+    await page.locator('input[type="search"]').fill('plank');
+    await expect(page.locator('a.pick-btn:visible')).toHaveCount(2);
+    await page.goto('./#/exercises', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.screen__title')).toHaveText('Workout');
+
+    await page.locator('.app-nav__item[href="#/calendar"]').click();
+    await expect(page.locator('.screen__title')).toHaveText('Calendar');
   });
 
   test('opening an exercise shows its detail page with how-to and start', async ({ page }) => {

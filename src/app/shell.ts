@@ -1,4 +1,5 @@
 import { el } from '../ui/dom';
+import { icon, type IconName } from '../ui/icons';
 import { subscribe, getState } from './state';
 import { ROUTE_CHANGED } from './router';
 import { applyTheme, effectiveTheme } from '../ui/theme';
@@ -7,16 +8,22 @@ import { setSetting } from '../data/settings';
 interface NavItem {
   path: string;
   label: string;
-  icon: string;
+  icon: IconName;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { path: 'home', label: 'Home', icon: '🏠' },
-  { path: 'workout', label: 'Workout', icon: '💪' },
-  { path: 'gym', label: 'Gym', icon: '🏋️' },
-  { path: 'exercises', label: 'Exercises', icon: '📋' },
-  { path: 'settings', label: 'Settings', icon: '⚙️' },
+  { path: 'home', label: 'Home', icon: 'home' },
+  { path: 'workout', label: 'Workout', icon: 'activity' },
+  { path: 'gym', label: 'Gym', icon: 'dumbbell' },
+  { path: 'calendar', label: 'Calendar', icon: 'calendar' },
+  { path: 'settings', label: 'Settings', icon: 'sliders' },
 ];
+
+/** Sub-pages that belong under a nav tab. */
+const PARENT_TAB: Record<string, string> = {
+  exercise: 'workout',
+  'sensor-diag': 'settings',
+};
 
 /** Builds the app shell (header + outlet + bottom nav) and returns the router outlet. */
 export function mountShell(root: HTMLElement): HTMLElement {
@@ -25,8 +32,8 @@ export function mountShell(root: HTMLElement): HTMLElement {
   const nav = el('nav', { class: 'app-nav', 'aria-label': 'Primary' });
   const links = NAV_ITEMS.map((item) => {
     const link = el('a', { class: 'app-nav__item', href: `#/${item.path}` }, [
-      el('span', { class: 'app-nav__icon', 'aria-hidden': 'true' }, [item.icon]),
-      el('span', {}, [item.label]),
+      el('span', { class: 'app-nav__icon', 'aria-hidden': 'true' }, [icon(item.icon, 22)]),
+      el('span', { class: 'app-nav__label' }, [item.label]),
     ]);
     link.dataset.path = item.path;
     return link;
@@ -34,10 +41,10 @@ export function mountShell(root: HTMLElement): HTMLElement {
   nav.append(...links);
 
   // Quick theme toggle (dark ⇄ light), persisted.
-  const themeBtn = el('button', { class: 'app-header__theme', type: 'button' });
+  const themeBtn = el('button', { class: 'icon-btn', type: 'button' });
   const syncThemeBtn = (): void => {
     const dark = effectiveTheme() === 'dark';
-    themeBtn.textContent = dark ? '☀️' : '🌙';
+    themeBtn.replaceChildren(icon(dark ? 'sun' : 'moon', 20));
     themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
   };
   themeBtn.addEventListener('click', () => {
@@ -47,21 +54,27 @@ export function mountShell(root: HTMLElement): HTMLElement {
     syncThemeBtn();
   });
   syncThemeBtn();
+  // Keep the icon right when the theme changes elsewhere (Settings screen, OS preference).
+  window.addEventListener('theme:changed', syncThemeBtn);
 
-  const calBtn = el('a', { class: 'app-header__theme', href: '#/calendar', 'aria-label': 'Workout calendar' }, ['📅']);
   const header = el('header', { class: 'app-header' }, [
-    el('span', { class: 'app-header__brand' }, ['FORMA']),
-    el('div', { class: 'app-header__actions' }, [calBtn, themeBtn]),
+    el('a', { class: 'app-header__brand', href: '#/home', 'aria-label': 'Forma home' }, ['FORMA']),
+    el('div', { class: 'app-header__actions' }, [themeBtn]),
   ]);
 
-  const shell = el('div', { class: 'app-shell' }, [header, outlet, nav]);
+  // Skip link for keyboard users.
+  const skip = el('a', { class: 'skip-link', href: '#outlet' }, ['Skip to content']);
+  skip.addEventListener('click', (e) => {
+    e.preventDefault();
+    outlet.querySelector<HTMLElement>('h1')?.focus();
+  });
+
+  const shell = el('div', { class: 'app-shell' }, [skip, header, outlet, nav]);
   root.replaceChildren(shell);
 
-  // Highlight active nav item from the route-changed event detail. The exercise detail page
-  // belongs under the Workout tab.
   window.addEventListener(ROUTE_CHANGED, (event) => {
     const path = (event as CustomEvent<{ path: string }>).detail.path;
-    const current = path === 'exercise' ? 'workout' : path;
+    const current = PARENT_TAB[path] ?? path;
     for (const link of links) {
       if (link.dataset.path === current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -70,7 +83,9 @@ export function mountShell(root: HTMLElement): HTMLElement {
 
   // Hide chrome during an active workout (spec §19/§33).
   const applyChrome = (): void => {
-    nav.hidden = getState().activeWorkout;
+    const active = getState().activeWorkout;
+    nav.hidden = active;
+    shell.classList.toggle('is-focus-mode', active);
   };
   subscribe(applyChrome);
   applyChrome();

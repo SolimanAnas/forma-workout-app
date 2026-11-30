@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mountShell } from '../../src/app/shell';
-import { renderExercises } from '../../src/ui/screens/exercises';
+import { renderWorkout } from '../../src/ui/screens/workout';
 import { capabilityBadge, permissionBadge } from '../../src/ui/components/status-badge';
 
 /**
@@ -21,13 +21,28 @@ describe('accessibility invariants', () => {
       expect(item.querySelector('.app-nav__icon')?.getAttribute('aria-hidden')).toBe('true');
       expect(item.textContent?.trim().length).toBeGreaterThan(0);
     }
+    // Nav icons are inline SVG, not emoji, so they render the same everywhere.
+    expect(root.querySelector('.app-nav__icon svg')).not.toBeNull();
+    // Icon-only header buttons carry an accessible name.
+    for (const btn of root.querySelectorAll('.app-header button')) {
+      expect(btn.getAttribute('aria-label')?.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('library filters expose pressed state and search reports results to screen readers', () => {
+    const o = document.createElement('main');
+    renderWorkout(o);
+    const chips = o.querySelectorAll('.filter-chip');
+    expect(chips.length).toBe(4);
+    expect([...chips].filter((c) => c.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+    expect(o.querySelector('[role="status"]')?.textContent).toMatch(/exercises? shown/);
   });
 
   it('screens expose an aria-label region and a heading', () => {
     const o = document.createElement('main');
-    renderExercises(o);
+    renderWorkout(o);
     const section = o.querySelector('section.screen');
-    expect(section?.getAttribute('aria-label')).toBe('Exercises');
+    expect(section?.getAttribute('aria-label')).toBe('Workout');
     expect(o.querySelector('h1.screen__title')).not.toBeNull();
   });
 

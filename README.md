@@ -19,7 +19,7 @@ app detects movement, counts reps, controls sets/rest, tracks progress, and coac
 | 6 · Coach & no-touch (speech/audio/vibration, countdown, cues) | ✅ |
 | 7 · QA & deploy (unit + e2e tests, a11y, docs, GH Pages) | ⏳ device verification pending |
 
-**114 unit tests (Vitest) + 3 e2e tests (Playwright/Chromium) pass.** Real-device sensor accuracy
+**152 unit tests (Vitest) + 5 e2e tests (Playwright/Chromium) pass.** Real-device sensor accuracy
 is validated against synthetic fixtures only; on-device verification is outstanding (needs a phone).
 
 ## Features
@@ -36,8 +36,9 @@ is validated against synthetic fixtures only; on-device verification is outstand
 
 ## Tech stack
 
-TypeScript (strict) · Vite · vanilla TS UI · CSS custom-property tokens · Workbox (`vite-plugin-pwa`) ·
-`idb` · Vitest · Playwright. No UI framework — the app stays lightweight (~16 kB gzipped JS).
+TypeScript (strict) · Vite · vanilla TS UI · CSS custom-property tokens · inline SVG icons · self-hosted
+Archivo variable font (SIL OFL, precached for offline) · Workbox (`vite-plugin-pwa`) · `idb` · Vitest ·
+Playwright. No UI framework — the app stays lightweight (~37 kB gzipped JS).
 
 ## Getting started
 

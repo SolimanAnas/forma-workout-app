@@ -86,6 +86,19 @@ describe('SetsEngine (3 × 2 acceptance path)', () => {
     e.tick(20);
     expect(e.snapshot(20).phase).toBe('ACTIVE_SET');
   });
+
+  it('can be finished early (mid-set or mid-rest), keeping reps done so far', () => {
+    const e = new SetsEngine({ exerciseId: 'squat', sets: 3, reps: 5, restMs: 60000 });
+    e.start(0);
+    for (let t = 1; t <= 7; t++) e.registerRep(t * 100); // 5 reps finish set 1; extra taps during rest are ignored
+    expect(e.snapshot(700).phase).toBe('RESTING');
+    e.finish(800);
+    expect(e.finished).toBe(true);
+    expect(e.result().totalReps).toBe(5);
+    expect(e.result().durationMs).toBe(800);
+    e.finish(900); // idempotent
+    expect(e.result().durationMs).toBe(800);
+  });
 });
 
 describe('AmrapEngine', () => {
@@ -97,6 +110,15 @@ describe('AmrapEngine', () => {
     expect(e.finished).toBe(true);
     expect(e.result().totalReps).toBe(10);
     expect(e.result().detail.rounds).toBe(2);
+  });
+
+  it('can be finished early by the user', () => {
+    const e = new AmrapEngine({ durationMs: 60000 });
+    e.start(0);
+    e.registerRep(100);
+    e.finish(500);
+    expect(e.finished).toBe(true);
+    expect(e.result().durationMs).toBe(500);
   });
 });
 

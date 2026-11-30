@@ -4,7 +4,6 @@ import { DB_NAME } from '../../src/data/schema';
 import { _resetDbForTests } from '../../src/data/db';
 import { renderHome } from '../../src/ui/screens/home';
 import { renderWorkout } from '../../src/ui/screens/workout';
-import { renderExercises } from '../../src/ui/screens/exercises';
 import { renderProgress } from '../../src/ui/screens/progress';
 import { renderProfile } from '../../src/ui/screens/profile';
 import { renderSensorDiag } from '../../src/ui/screens/sensor-diag';
@@ -28,7 +27,10 @@ describe('screen render smoke tests (jsdom)', () => {
     const o = outlet();
     await renderHome(o);
     expect(o.querySelector('.screen__title')?.textContent).toBe('Today');
-    expect(o.querySelector('a.btn--primary')?.getAttribute('href')).toBe('#/workout');
+    // The daily challenge is the primary action and links straight to its exercise.
+    expect(o.querySelector('.challenge a.btn--primary')?.getAttribute('href')).toMatch(/^#\/exercise\//);
+    // The full library is always one tap away.
+    expect(o.querySelector('a[href="#/workout"]')).not.toBeNull();
   });
 
   it('Workout renders an exercise picker whose buttons link to detail pages (no combo box)', () => {
@@ -43,11 +45,30 @@ describe('screen render smoke tests (jsdom)', () => {
     expect(o.querySelector('button.btn--primary')).toBeNull();
   });
 
-  it('Exercises lists every MVP exercise from data', () => {
+  it('Workout library filters by category and search, with an empty state', () => {
     const o = outlet();
-    renderExercises(o);
-    expect(o.querySelectorAll('.exercise-list .card')).toHaveLength(EXERCISE_DEFINITIONS.length);
+    renderWorkout(o);
+    const visible = (): number => [...o.querySelectorAll<HTMLElement>('.pick-grid__item')].filter((li) => !li.hidden).length;
+    expect(visible()).toBe(EXERCISE_DEFINITIONS.length);
     expect(o.textContent).toContain('Push-up');
+
+    o.querySelector<HTMLButtonElement>('.filter-chip[data-filter="core"]')?.click();
+    expect(visible()).toBe(EXERCISE_DEFINITIONS.filter((e) => e.category === 'core').length);
+
+    o.querySelector<HTMLButtonElement>('.filter-chip[data-filter="all"]')?.click();
+    const search = o.querySelector<HTMLInputElement>('input[type="search"]')!;
+    search.value = 'glutes';
+    search.dispatchEvent(new Event('input'));
+    expect(visible()).toBe(EXERCISE_DEFINITIONS.filter((e) => e.muscleGroups.primary.includes('glutes')).length);
+
+    search.value = 'zzz-no-match';
+    search.dispatchEvent(new Event('input'));
+    expect(visible()).toBe(0);
+    expect(o.querySelector<HTMLElement>('.empty-state')?.hidden).toBe(false);
+
+    // Reset for other tests (filter state is remembered across renders).
+    o.querySelector<HTMLButtonElement>('.empty-state button')?.click();
+    expect(visible()).toBe(EXERCISE_DEFINITIONS.length);
   });
 
   it('Progress renders without throwing', async () => {
@@ -90,7 +111,15 @@ describe('screen render smoke tests (jsdom)', () => {
   it('Profile renders settings controls (async)', async () => {
     const o = outlet();
     await renderProfile(o);
-    expect(o.querySelectorAll('select')).toHaveLength(2); // theme + units
+    // Theme + units are segmented controls (no dropdowns), with the saved value pressed.
+    expect(o.querySelectorAll('select')).toHaveLength(0);
+    const groups = o.querySelectorAll('.segmented');
+    expect(groups).toHaveLength(2);
+    expect(groups[0].querySelector('[aria-pressed="true"]')?.textContent).toBe('Dark');
+    // Toggles are switches with a description.
+    const toggle = o.querySelector('input.toggle');
+    expect(toggle?.getAttribute('role')).toBe('switch');
+    expect(toggle?.getAttribute('aria-describedby')).toBeTruthy();
     expect(o.querySelector('.disclaimer')).not.toBeNull();
   });
 

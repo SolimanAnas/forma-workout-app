@@ -33,7 +33,9 @@ export class AmrapEngine implements WorkoutEngine {
     if (!this.done && now - this.startedAt >= this.config.durationMs) this.finish(now);
   }
 
-  private finish(now: number): void {
+  /** Ends the time box (automatically at the limit, or early when the user finishes). */
+  finish(now: number): void {
+    if (this.done) return;
     this.done = true;
     this.endedAt = now;
   }
