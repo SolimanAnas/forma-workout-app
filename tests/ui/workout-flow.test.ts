@@ -103,6 +103,37 @@ describe('active workout (no sensor → manual reps)', () => {
     delete (window as unknown as Record<string, unknown>).SpeechSynthesisUtterance;
   });
 
+  it('does not save a workout when no reps were counted', async () => {
+    setPendingLaunch({ mode: 'free', exerciseId: 'pushup', free: {} });
+    const o = outlet();
+    await renderActiveWorkout(o);
+    // Rest controls only appear while resting, never in free mode.
+    expect(o.querySelector<HTMLElement>('.workout__rest-controls')?.hidden).toBe(true);
+
+    o.querySelector<HTMLButtonElement>('.btn--finish')?.click();
+    await nextFrames();
+
+    expect(o.querySelector('.screen__title')?.textContent).toBe('No reps counted');
+    expect(await listWorkouts()).toHaveLength(0);
+  });
+
+  it('Finish ends a Sets workout early and saves the reps done', async () => {
+    setPendingLaunch({ mode: 'sets', exerciseId: 'squat', sets: { sets: 3, reps: 10, restMs: 30000 } });
+    const o = outlet();
+    await renderActiveWorkout(o);
+    const stage = o.querySelector<HTMLElement>('.workout__stage');
+    stage?.click();
+    stage?.click();
+    await nextFrames();
+    o.querySelector<HTMLButtonElement>('.btn--finish')?.click();
+    await nextFrames(150);
+
+    expect(o.textContent).toContain('Workout complete');
+    const history = await listWorkouts();
+    expect(history).toHaveLength(1);
+    expect(history[0].totalReps).toBe(2);
+  });
+
   it('redirects to setup when no launch is pending', async () => {
     const o = outlet();
     window.location.hash = '#/active-workout';

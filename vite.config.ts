@@ -12,6 +12,8 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         skipWaiting: false,
+        // App shell + the self-hosted UI font (so typography is identical offline).
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         // Detail-page posters are large and only viewed on demand — keep them out of the install
         // precache and cache them at runtime (offline after first view) to keep first load light.
         globIgnores: ['**/exercises/*-poster.webp'],

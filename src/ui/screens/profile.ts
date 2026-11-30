@@ -1,53 +1,99 @@
 import { getAllSettings, setSetting, type ThemePref, type Units } from '../../data/settings';
 import { setState } from '../../app/state';
 import { applyTheme } from '../theme';
+import { icon, type IconName } from '../icons';
 import { el, screen } from '../dom';
 
 const APP_VERSION = '1.0.0';
 
 export async function renderProfile(outlet: HTMLElement): Promise<void> {
   const settings = await getAllSettings();
-  const view = screen('Settings', 'Preferences & about.');
+  const view = screen('Settings', 'Everything stays on this device.');
 
   // ── Appearance ──
-  const themeSelect = select(['system', 'light', 'dark'] as ThemePref[], settings.theme, (v) => {
-    applyTheme(v);
-    void setSetting('theme', v);
-  });
-  const unitsSelect = select(['metric', 'imperial'] as Units[], settings.units, (v) =>
-    void setSetting('units', v),
+  const theme = segmented<ThemePref>(
+    'Theme',
+    [
+      { value: 'system', label: 'Auto' },
+      { value: 'light', label: 'Light' },
+      { value: 'dark', label: 'Dark' },
+    ],
+    settings.theme,
+    (v) => {
+      applyTheme(v);
+      void setSetting('theme', v);
+    },
   );
-  view.append(
-    sectionCard('🎨 Appearance', [field('Theme', themeSelect), field('Units', unitsSelect)]),
+  // Keep in sync with the header toggle.
+  const onTheme = (): void => {
+    if (!view.isConnected) {
+      window.removeEventListener('theme:changed', onTheme);
+      return;
+    }
+    const attr = document.documentElement.dataset.theme;
+    theme.set((attr === 'light' || attr === 'dark' ? attr : 'system') as ThemePref);
+  };
+  window.addEventListener('theme:changed', onTheme);
+
+  const units = segmented<Units>(
+    'Units',
+    [
+      { value: 'metric', label: 'Metric' },
+      { value: 'imperial', label: 'Imperial' },
+    ],
+    settings.units,
+    (v) => void setSetting('units', v),
   );
+  view.append(sectionCard('palette', 'Appearance', [theme.row, units.row]));
 
   // ── Rep counting ──
   view.append(
-    sectionCard('🔢 Rep counting', [
-      toggleField('Tap to count reps', settings.tapToCount, (v) => void setSetting('tapToCount', v)),
-      toggleField('Sensor counting', settings.sensorCounting, (v) =>
-        void setSetting('sensorCounting', v),
+    sectionCard('hand', 'Rep counting', [
+      toggleField(
+        'Tap to count reps',
+        'Tap anywhere on the workout screen to add a rep.',
+        settings.tapToCount,
+        (v) => void setSetting('tapToCount', v),
+      ),
+      toggleField(
+        'Sensor counting',
+        'Count reps automatically from your phone’s motion sensors.',
+        settings.sensorCounting,
+        (v) => void setSetting('sensorCounting', v),
       ),
     ]),
   );
 
   // ── Coaching ──
   view.append(
-    sectionCard('🔊 Coaching', [
-      toggleField('Voice coach', settings.voiceCoach, (v) => void setSetting('voiceCoach', v)),
+    sectionCard('volume', 'Coaching', [
+      toggleField(
+        'Voice coach',
+        'Spoken countdown, set and rest cues, plus beeps and vibration.',
+        settings.voiceCoach,
+        (v) => void setSetting('voiceCoach', v),
+      ),
     ]),
   );
 
   // ── Developer ──
-  const diagLink = el('a', { class: 'btn', href: '#/sensor-diag' }, ['Sensor diagnostics']);
+  const diagLink = el('a', { class: 'btn btn--block', href: '#/sensor-diag' }, [
+    icon('activity', 18),
+    el('span', {}, ['Open sensor diagnostics']),
+  ]);
   diagLink.hidden = !settings.devMode;
   view.append(
-    sectionCard('🛠 Developer', [
-      toggleField('Developer mode', settings.devMode, (v) => {
-        void setSetting('devMode', v);
-        setState({ devMode: v });
-        diagLink.hidden = !v;
-      }),
+    sectionCard('tool', 'Developer', [
+      toggleField(
+        'Developer mode',
+        'Shows sensor diagnostics and the tuning recorder.',
+        settings.devMode,
+        (v) => {
+          void setSetting('devMode', v);
+          setState({ devMode: v });
+          diagLink.hidden = !v;
+        },
+      ),
       diagLink,
     ]),
   );
@@ -67,22 +113,34 @@ export async function renderProfile(outlet: HTMLElement): Promise<void> {
 
 function aboutCard(): HTMLElement {
   return el('div', { class: 'card about' }, [
-    el('div', { class: 'eyebrow' }, ['About']),
+    el('div', { class: 'card-head' }, [
+      el('span', { class: 'card-head__icon' }, [icon('info', 18)]),
+      el('h2', { class: 'card-head__title' }, ['About']),
+    ]),
 
     // App identity.
     el('div', { class: 'about__app' }, [
-      el('img', { class: 'about__logo', src: '/forma-workout-app/icons/icon-192x192.png', alt: 'Forma icon' }),
+      el('img', {
+        class: 'about__logo',
+        src: `${import.meta.env.BASE_URL}icons/icon-192x192.png`,
+        alt: 'Forma icon',
+        width: '48',
+        height: '48',
+      }),
       el('div', {}, [
         el('div', { class: 'about__app-name' }, ['Forma']),
-        el('div', { class: 'exercise-item__meta' }, [
-          `v${APP_VERSION} · Sensor-powered fitness PWA`,
-        ]),
+        el('div', { class: 'exercise-item__meta' }, [`Version ${APP_VERSION}. Sensor-powered fitness PWA.`]),
       ]),
     ]),
 
     // Developer.
     el('div', { class: 'about__dev' }, [
-      el('img', { class: 'about__avatar profile-img', src: 'https://raw.githubusercontent.com/SolimanAnas/CPG-2025/main/images/image-01.png', alt: 'Soliman Anas Soliman' }),
+      el('img', {
+        class: 'about__avatar profile-img',
+        src: 'https://raw.githubusercontent.com/SolimanAnas/CPG-2025/main/images/image-01.png',
+        alt: 'Soliman Anas Soliman',
+        loading: 'lazy',
+      }),
       el('div', { class: 'about__dev-body' }, [
         el('div', { class: 'about__dev-name' }, ['Soliman Anas']),
         el('div', { class: 'about__dev-role' }, ['EMT, RN, MSN, MBA · Graphic Designer & Web Developer']),
@@ -98,34 +156,65 @@ function aboutCard(): HTMLElement {
 }
 
 function extLink(label: string, href: string): HTMLElement {
-  return el('a', { class: 'about__link', href, target: '_blank', rel: 'noopener noreferrer' }, [label]);
+  return el('a', { class: 'about__link', href, target: '_blank', rel: 'noopener noreferrer' }, [
+    el('span', {}, [label]),
+    icon('external', 14),
+  ]);
 }
 
-function sectionCard(title: string, rows: HTMLElement[]): HTMLElement {
-  return el('div', { class: 'card' }, [el('div', { class: 'eyebrow' }, [title]), ...rows]);
+function sectionCard(iconName: IconName, title: string, rows: HTMLElement[]): HTMLElement {
+  return el('div', { class: 'card' }, [
+    el('div', { class: 'card-head' }, [
+      el('span', { class: 'card-head__icon' }, [icon(iconName, 18)]),
+      el('h2', { class: 'card-head__title' }, [title]),
+    ]),
+    ...rows,
+  ]);
 }
 
-function select<T extends string>(options: T[], current: T, onChange: (v: T) => void): HTMLSelectElement {
-  const sel = el('select') as HTMLSelectElement;
-  for (const opt of options) {
-    const o = el('option', { value: opt }, [opt[0].toUpperCase() + opt.slice(1)]);
-    if (opt === current) o.selected = true;
-    sel.append(o);
-  }
-  sel.addEventListener('change', () => onChange(sel.value as T));
-  return sel;
+function segmented<T extends string>(
+  label: string,
+  options: { value: T; label: string }[],
+  current: T,
+  onChange: (v: T) => void,
+): { row: HTMLElement; set: (v: T) => void } {
+  const group = el('div', { class: 'segmented segmented--compact', role: 'group', 'aria-label': label });
+  const buttons = options.map((o) => {
+    const b = el('button', { class: 'segmented__btn', type: 'button' }, [o.label]);
+    b.dataset.value = o.value;
+    b.addEventListener('click', () => {
+      set(o.value);
+      onChange(o.value);
+    });
+    group.append(b);
+    return b;
+  });
+  const set = (v: T): void => {
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.value === v));
+  };
+  set(current);
+  return {
+    row: el('div', { class: 'field' }, [el('span', { class: 'field__label' }, [label]), group]),
+    set,
+  };
 }
 
-function field(label: string, control: HTMLElement): HTMLElement {
+function toggleField(label: string, help: string, checked: boolean, onChange: (v: boolean) => void): HTMLElement {
   const id = `f-${label.toLowerCase().replace(/\s+/g, '-')}`;
-  control.id = id;
-  control.setAttribute('aria-label', label);
-  return el('div', { class: 'field' }, [el('label', { for: id }, [label]), control]);
-}
-
-function toggleField(label: string, checked: boolean, onChange: (v: boolean) => void): HTMLElement {
-  const input = el('input', { type: 'checkbox', class: 'toggle' }) as HTMLInputElement;
+  const input = el('input', {
+    type: 'checkbox',
+    class: 'toggle',
+    role: 'switch',
+    id,
+    'aria-describedby': `${id}-help`,
+  }) as HTMLInputElement;
   input.checked = checked;
   input.addEventListener('change', () => onChange(input.checked));
-  return field(label, input);
+  return el('div', { class: 'field field--toggle' }, [
+    el('label', { for: id, class: 'field__text' }, [
+      el('span', { class: 'field__label' }, [label]),
+      el('span', { class: 'field__help', id: `${id}-help` }, [help]),
+    ]),
+    input,
+  ]);
 }

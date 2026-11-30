@@ -10,7 +10,6 @@ import { applyTheme } from '../ui/theme';
 import { getAllSettings } from '../data/settings';
 import { renderHome } from '../ui/screens/home';
 import { renderWorkout } from '../ui/screens/workout';
-import { renderExercises } from '../ui/screens/exercises';
 import { renderProfile } from '../ui/screens/profile';
 import { renderSensorDiag } from '../ui/screens/sensor-diag';
 import { renderActiveWorkout } from '../ui/screens/active-workout';
@@ -36,12 +35,13 @@ async function bootstrap(): Promise<void> {
     .add({ path: 'home', title: 'Today', render: renderHome })
     .add({ path: 'workout', title: 'Workout', render: renderWorkout })
     .add({ path: 'exercise', title: 'Exercise', render: renderExercise })
-    .add({ path: 'exercises', title: 'Exercises', render: renderExercises })
     .add({ path: 'gym', title: 'Gym', render: renderGym })
     .add({ path: 'calendar', title: 'Calendar', render: renderCalendar })
     .add({ path: 'settings', title: 'Settings', render: renderProfile })
     .add({ path: 'active-workout', title: 'Active workout', render: renderActiveWorkout })
-    .add({ path: 'sensor-diag', title: 'Sensor diagnostics', render: renderSensorDiag });
+    .add({ path: 'sensor-diag', title: 'Sensor diagnostics', render: renderSensorDiag })
+    // The old Exercises tab duplicated the Workout library; keep its links working.
+    .alias('exercises', 'workout');
 
   router.start();
   setupPWA();

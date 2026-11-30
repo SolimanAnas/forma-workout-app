@@ -6,6 +6,9 @@ import {
   saveGymSelection,
 } from '../../data/gym-selections';
 import { el, screen } from '../dom';
+import { icon } from '../icons';
+import { toast } from '../components/toast';
+import { backLink } from './exercise';
 
 /** Gym tab. `#/gym` lists splits; `#/gym/<splitId>` is the slot-based workout builder. */
 export function renderGym(outlet: HTMLElement, splitId?: string): void {
@@ -49,7 +52,7 @@ function daySlots(splitId: string, day: GymDay): GymSlot[] {
 
 // ── Split list ──
 function renderSplitList(outlet: HTMLElement): void {
-  const view = screen('Gym', 'Structured gym programs — pick a training split.');
+  const view = screen('Gym', 'Pick a training split, then tailor each day to your equipment.');
   const grid = el('div', { class: 'gym-grid' });
   for (const split of GYM_SPLITS) {
     grid.append(
@@ -57,7 +60,7 @@ function renderSplitList(outlet: HTMLElement): void {
         el('div', { class: 'gym-card__head' }, [
           el('span', { class: 'gym-card__badge' }, [split.short]),
           el('span', { class: 'gym-card__name' }, [split.name]),
-          el('span', { class: 'gym-card__chevron', 'aria-hidden': 'true' }, ['›']),
+          el('span', { class: 'gym-card__chevron', 'aria-hidden': 'true' }, [icon('chevronRight', 20)]),
         ]),
         el('div', { class: 'exercise-item__meta' }, [split.description]),
         el('div', { class: 'gym-card__level' }, [split.level]),
@@ -78,7 +81,7 @@ function renderSplitDetail(outlet: HTMLElement, splitId: string): void {
   }
 
   const view = el('section', { class: 'screen', 'aria-label': split.name });
-  view.append(el('a', { class: 'back-link', href: '#/gym' }, ['← All splits']));
+  view.append(backLink('#/gym', 'All splits'));
   view.append(
     el('div', { class: 'ex-detail__head' }, [
       el('div', { class: 'gym-card__head' }, [
@@ -86,10 +89,11 @@ function renderSplitDetail(outlet: HTMLElement, splitId: string): void {
         el('h1', { class: 'ex-hero__name' }, [split.name]),
       ]),
       el('div', { class: 'gym-card__level' }, [split.level]),
+      el('p', { class: 'exercise-item__meta gym-detail__desc' }, [split.description]),
     ]),
   );
 
-  const tabs = el('div', { class: 'day-tabs', role: 'tablist', 'aria-label': 'Training day' });
+  const tabs = el('div', { class: 'day-tabs', role: 'group', 'aria-label': 'Training day' });
   const container = el('div', { class: 'gym-build' });
   const buttons: HTMLButtonElement[] = [];
 
@@ -129,7 +133,7 @@ function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): vo
     for (const s of slots) container.append(slotCard(splitId, day, s, rerender));
   }
 
-  const addBtn = el('button', { class: 'btn gym-add', type: 'button' }, ['+ Add exercise']);
+  const addBtn = el('button', { class: 'btn gym-add', type: 'button' }, [icon('plus', 18), el('span', {}, ['Add exercise'])]);
   addBtn.addEventListener('click', () => {
     const listKey = `${splitId}:${day.id}`;
     const added = addedSlots.get(listKey) ?? [];
@@ -145,18 +149,25 @@ function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): vo
     rerender();
   });
 
-  const resetBtn = el('button', { class: 'btn gym-reset', type: 'button' }, ['↺ Reset to recommended']);
+  const resetBtn = el('button', { class: 'btn gym-reset', type: 'button' }, [icon('rotate', 16), el('span', {}, ['Reset to recommended'])]);
   resetBtn.addEventListener('click', () => {
     const prefix = `${splitId}:${day.id}:`;
     for (const k of [...selections.keys()]) if (k.startsWith(prefix)) selections.delete(k);
     void clearGymSelections(prefix).catch(() => {});
     rerender();
+    toast(`${day.name} reset to the recommended exercises`);
   });
 
-  const startBtn = el('button', { class: 'btn btn--primary', type: 'button' }, ['Start workout']);
-  startBtn.addEventListener('click', () => renderSession(splitId, day, container));
+  const startBtn = el('button', { class: 'btn btn--primary btn--lg', type: 'button' }, [
+    icon('play', 16, 'icon icon--fill'),
+    el('span', {}, ['Start workout']),
+  ]);
+  startBtn.addEventListener('click', () => {
+    renderSession(splitId, day, container);
+    container.scrollIntoView?.({ block: 'start' });
+  });
 
-  container.append(addBtn, resetBtn, startBtn);
+  container.append(addBtn, resetBtn, el('div', { class: 'sticky-cta' }, [startBtn]));
 }
 
 function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void): HTMLElement {
@@ -164,8 +175,8 @@ function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void
   const duplicate = isDuplicateRegion(splitId, day, s, selected.region);
 
   const indicator = duplicate
-    ? el('span', { class: 'slot__flag slot__flag--warn', title: 'Overlaps another slot' }, ['⚠'])
-    : el('span', { class: 'slot__flag slot__flag--ok', 'aria-hidden': 'true' }, ['✓']);
+    ? el('span', { class: 'slot__flag slot__flag--warn', title: 'Overlaps another slot' }, [icon('info', 16), el('span', { class: 'sr-only' }, ['Overlaps another slot'])])
+    : el('span', { class: 'slot__flag slot__flag--ok', 'aria-hidden': 'true' }, [icon('check', 16)]);
 
   const card = el('div', { class: 'card slot' }, [
     el('div', { class: 'slot__head' }, [el('span', { class: 'slot__target' }, [s.target]), indicator]),
@@ -247,9 +258,16 @@ function isDuplicateRegion(splitId: string, day: GymDay, slot: GymSlot, region: 
 function renderSession(splitId: string, day: GymDay, container: HTMLElement): void {
   container.replaceChildren();
 
-  const back = el('button', { class: 'slot__change', type: 'button' }, ['← Edit workout']);
+  const back = el('button', { class: 'slot__change', type: 'button' }, [icon('chevronLeft', 16), el('span', {}, ['Edit'])]);
   back.addEventListener('click', () => renderBuilder(splitId, day, container));
-  container.append(el('div', { class: 'gym-session__bar' }, [back, el('span', { class: 'gym-day__focus' }, ['Session'])]));
+  const counter = el('span', { class: 'gym-session__count', 'aria-live': 'polite' }, ['0 done']);
+  const fill = el('div', { class: 'bar__fill', style: 'width:0%' });
+  container.append(
+    el('div', { class: 'gym-session__bar' }, [
+      back,
+      el('div', { class: 'gym-session__progress' }, [counter, el('div', { class: 'bar bar--thin' }, [fill])]),
+    ]),
+  );
 
   const groups = new Map<string, GymSlot[]>();
   for (const s of daySlots(splitId, day)) {
@@ -260,7 +278,10 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
 
   let total = 0;
   const done = new Set<string>();
-  const counter = el('div', { class: 'gym-day__focus' }, ['0 done']);
+  const update = (): void => {
+    counter.textContent = `${done.size} of ${total} done`;
+    fill.style.width = `${total ? Math.round((done.size / total) * 100) : 0}%`;
+  };
 
   for (const [category, slots] of groups) {
     const card = el('div', { class: 'card' }, [el('div', { class: 'gym-cat' }, [category])]);
@@ -269,12 +290,12 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
       const selected = selectedOption(splitId, day.id, s);
       const row = el('label', { class: 'gym-check' }, [
         (() => {
-          const cb = el('input', { type: 'checkbox' }) as HTMLInputElement;
+          const cb = el('input', { type: 'checkbox', class: 'check' }) as HTMLInputElement;
           cb.addEventListener('change', () => {
             if (cb.checked) done.add(s.id);
             else done.delete(s.id);
             row.classList.toggle('is-done', cb.checked);
-            counter.textContent = `${done.size} / ${total} done`;
+            update();
           });
           return cb;
         })(),
@@ -288,7 +309,15 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
     container.append(card);
   }
 
-  const finish = el('button', { class: 'btn btn--primary', type: 'button' }, ['Finish workout']);
-  finish.addEventListener('click', () => renderBuilder(splitId, day, container));
-  container.append(counter, finish);
+  update();
+  const finish = el('button', { class: 'btn btn--primary btn--lg', type: 'button' }, [icon('flag', 18), el('span', {}, ['Finish session'])]);
+  finish.addEventListener('click', () => {
+    const msg =
+      done.size === total
+        ? `${day.name} finished. Every exercise done.`
+        : `${day.name} finished: ${done.size} of ${total} exercises done.`;
+    renderBuilder(splitId, day, container);
+    toast(msg);
+  });
+  container.append(el('div', { class: 'sticky-cta' }, [finish]));
 }
