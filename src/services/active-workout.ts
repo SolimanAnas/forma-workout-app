@@ -2,7 +2,6 @@ import type { SensorManager } from '../sensors/SensorManager';
 import { getSensorManager } from '../sensors/SensorManager';
 import { getDetectionProfile } from '../domain/exercise/detection-profiles';
 import type { WorkoutEngine, WorkoutSnapshot } from '../domain/workout/types';
-import { SetsEngine } from '../domain/workout/sets';
 import { RepDetector } from './detection';
 
 export type SnapshotListener = (snapshot: WorkoutSnapshot) => void;
@@ -67,8 +66,8 @@ export class ActiveWorkout {
     if (this.started && !this.engine.finished) this.engine.registerRep(this.now());
   }
 
+  /** End early. Every mode engine supports this; reps counted so far are kept. */
   finish(): void {
-    if (this.engine instanceof SetsEngine) return; // sets end automatically
     (this.engine as { finish?: (now: number) => void }).finish?.(this.now());
   }
 

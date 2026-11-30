@@ -67,6 +67,14 @@ export class SetsEngine implements WorkoutEngine {
     if (this.phase === 'RESTING') this.rest.resume(now);
   }
 
+  /** End the workout early (user tapped Finish). Reps done so far are kept. */
+  finish(now: number): void {
+    if (this.phase === 'DONE') return;
+    this.rest.stop();
+    this.phase = 'DONE';
+    this.endedAt = now;
+  }
+
   get finished(): boolean {
     return this.phase === 'DONE';
   }
