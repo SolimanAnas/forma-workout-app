@@ -1,5 +1,7 @@
 # Forma — Sensor-Powered Fitness PWA
 
+<a href="https://solimananas.github.io/forma-workout-app/"><img src="docs/screenshots/today.jpg" alt="Forma Today screen with the daily exercise challenge, training stats, and workout plan" width="340" /></a>
+
 Forma turns a smartphone into a workout sensor and coach: place the phone, start a workout, and the
 app detects movement, counts reps, controls sets/rest, tracks progress, and coaches hands-free.
 
