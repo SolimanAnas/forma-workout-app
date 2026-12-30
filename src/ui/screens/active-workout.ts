@@ -2,6 +2,7 @@ import { setPendingLaunch, takePendingLaunch } from '../../app/workout-context';
 import { setState } from '../../app/state';
 import { createEngine, type WorkoutLaunch } from '../../services/workout-factory';
 import { ActiveWorkout } from '../../services/active-workout';
+import { WorkoutWakeLock } from '../../services/workout-wake-lock';
 import { getSensorManager } from '../../sensors/SensorManager';
 import { getDetectionProfile } from '../../domain/exercise/detection-profiles';
 import { getExerciseById } from '../../domain/exercise/definitions';
@@ -53,25 +54,28 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   // Stage: the rep count dominates and stays vertically centered.
   const stage = el('div', { class: 'workout__stage' });
   const detail = el('div', { class: 'workout__detail' }, ['']);
-  const big = el('div', { class: 'rep-count', 'aria-live': 'polite', 'aria-atomic': 'true' }, ['0']);
+  const big = el(
+    'div',
+    { class: 'rep-count', 'aria-live': isHold ? 'off' : 'polite', 'aria-atomic': 'true' },
+    ['0'],
+  );
   const label = el('div', { class: 'rep-count__label' }, [isHold ? 'seconds' : 'reps']);
-  const meter = el('div', { class: 'workout__meter', 'aria-hidden': 'true' }, [el('div', { class: 'workout__meter-fill' })]);
+  const meter = el('div', { class: 'workout__meter', 'aria-hidden': 'true' }, [
+    el('div', { class: 'workout__meter-fill' }),
+  ]);
   const meterFill = meter.firstElementChild as HTMLElement;
   stage.append(detail, big, label, meter);
   view.append(stage);
 
   const hint = el('div', { class: 'workout__hint' });
-  const setHint = (iconName: IconName, text: string): void => hint.replaceChildren(icon(iconName, 16), el('span', {}, [text]));
+  const setHint = (iconName: IconName, text: string): void =>
+    hint.replaceChildren(icon(iconName, 16), el('span', {}, [text]));
 
-  // A tap while motion counting is active switches to manual mode; it is not itself a rep.
+  // Touch counting is enabled only in explicit manual mode; accidental sensor-mode taps do nothing.
   if (settings.tapToCount && !isHold) {
-    stage.classList.add('tappable');
-    stage.setAttribute('role', 'button');
-    stage.setAttribute('tabindex', '0');
-    stage.setAttribute('aria-label', 'Tap anywhere to count a rep');
     const tap = (): void => {
       if (!ready) return;
-      if (motionCounting) { switchToManual(); return; }
+      if (motionCounting) return;
       session.simulateRep();
       stage.classList.remove('is-tapped');
       void stage.offsetWidth; // restart the tap pulse
@@ -79,7 +83,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     };
     stage.addEventListener('click', tap);
     stage.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
+      if (!motionCounting && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         tap();
       }
@@ -93,17 +97,43 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   const restControls = el('div', { class: 'workout__rest-controls' });
   const skip = el('button', { class: 'btn', type: 'button' }, ['Skip rest']);
   const add30 = el('button', { class: 'btn', type: 'button' }, ['+30 s']);
-  const finish = el('button', { class: 'btn btn--finish', type: 'button' }, [icon('flag', 18), el('span', {}, ['Finish'])]);
+  const finish = el('button', { class: 'btn btn--finish', type: 'button' }, [
+    icon('flag', 18),
+    el('span', {}, ['Finish']),
+  ]);
   skip.addEventListener('click', () => session.skipRest());
   add30.addEventListener('click', () => session.addRest(30000));
   let ready = false;
   finish.addEventListener('click', () => {
     if (ready) session.finish();
-    else { cleanup(); window.location.hash = `#/exercise/${launch.exerciseId}`; }
+    else {
+      cleanup();
+      window.location.hash = `#/exercise/${launch.exerciseId}`;
+    }
   });
   restControls.append(skip, add30);
   restControls.hidden = true;
-  controls.append(restControls, finish);
+  const manualSwitch = el('button', { class: 'btn btn--ghost', type: 'button' }, [
+    'Switch to manual',
+  ]);
+  manualSwitch.hidden = true;
+  manualSwitch.disabled = true;
+  manualSwitch.addEventListener('click', () => {
+    if (ready) {
+      switchToManual();
+      if (settings.tapToCount) stage.focus();
+      else stage.querySelector<HTMLButtonElement>('button')?.focus();
+    }
+  });
+  const wakeNotice = el('p', { class: 'workout__note', role: 'status' }, [
+    'Keep the screen on during your hold.',
+  ]);
+  wakeNotice.hidden = true;
+  const wakeLock = new WorkoutWakeLock((held) => {
+    wakeNotice.hidden = !isHold || held;
+    wakeNotice.textContent = 'Keep the screen on to avoid interrupting your hold.';
+  });
+  controls.append(restControls, manualSwitch, wakeNotice, finish);
   view.append(controls);
 
   // Decide whether the sensor can actually drive this workout: the API must exist AND motion
@@ -113,15 +143,28 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     ? (getSensorManager().getAdapter(profile.sensor)?.isAvailable() ?? false)
     : false;
   const permission = launch.motionPermission ?? 'granted';
-  const sensorUsable = !isHold && sensorAvailable && permission === 'granted' && settings.sensorCounting;
+  const sensorUsable =
+    !isHold && sensorAvailable && permission === 'granted' && settings.sensorCounting;
   let motionCounting = sensorUsable;
   const setInputMode = (): void => {
     if (isHold) return;
     const mode = motionCounting ? 'Estimated motion reps' : 'Manual reps';
     view.querySelector('.workout__mode')!.textContent = `${MODE_LABEL[launch.mode]} · ${mode}`;
+    manualSwitch.hidden = !motionCounting;
+    manualSwitch.disabled = !ready || !motionCounting;
     if (settings.tapToCount) {
-      stage.setAttribute('aria-label', motionCounting ? 'Switch to manual counting' : 'Tap anywhere to count a rep');
-      setHint('hand', motionCounting ? 'Tap here to switch to manual counting' : 'Tap anywhere here to count a rep');
+      stage.classList.toggle('tappable', !motionCounting);
+      if (motionCounting) {
+        stage.removeAttribute('role');
+        stage.removeAttribute('tabindex');
+        stage.removeAttribute('aria-label');
+        setHint('hand', 'Motion counting is on. Keep the phone securely positioned.');
+      } else {
+        stage.setAttribute('role', 'button');
+        stage.setAttribute('tabindex', '0');
+        stage.setAttribute('aria-label', 'Tap anywhere to count a rep');
+        setHint('hand', 'Tap anywhere here to count a rep');
+      }
     }
   };
   const switchToManual = (): void => {
@@ -129,6 +172,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     motionCounting = false;
     session.disableSensor();
     setInputMode();
+    if (!settings.tapToCount) addManualControl('Manual counting is on. Add reps with the button.');
   };
 
   // Idempotent manual-rep fallback. Only needed when tap-to-count is OFF and the sensor can't
@@ -138,8 +182,14 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   const addManualControl = (note: string): void => {
     if (manualAdded || settings.tapToCount) return;
     manualAdded = true;
-    const simulate = el('button', { class: 'btn btn--primary btn--lg', type: 'button' }, [icon('plus', 20), el('span', {}, ['Add rep'])]);
-    simulate.addEventListener('click', () => { if (motionCounting) switchToManual(); if (ready) session.simulateRep(); });
+    const simulate = el('button', { class: 'btn btn--primary btn--lg', type: 'button' }, [
+      icon('plus', 20),
+      el('span', {}, ['Add rep']),
+    ]);
+    simulate.addEventListener('click', () => {
+      if (motionCounting) switchToManual();
+      if (ready) session.simulateRep();
+    });
     manualNote.textContent = note;
     stage.append(manualNote, simulate);
   };
@@ -150,7 +200,9 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
         ? 'Motion access is off, so add reps with the button. You can allow motion in your browser settings.'
         : !sensorAvailable
           ? 'This device has no motion sensor Forma can use. Add reps with the button.'
-          : !settings.sensorCounting ? 'Motion counting is disabled. Add reps with the button.' : 'The motion sensor isn’t ready. Add reps with the button.',
+          : !settings.sensorCounting
+            ? 'Motion counting is disabled. Add reps with the button.'
+            : 'The motion sensor isn’t ready. Add reps with the button.',
     );
   }
 
@@ -168,7 +220,8 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     if (s.phase === 'RESTING' && s.restRemainingMs !== undefined && launch.sets?.restMs) {
       return s.restRemainingMs / launch.sets.restMs;
     }
-    if (launch.mode === 'free' && launch.free?.targetReps) return s.primaryValue / launch.free.targetReps;
+    if (launch.mode === 'free' && launch.free?.targetReps)
+      return s.primaryValue / launch.free.targetReps;
     if (launch.mode === 'sets' && launch.sets) return s.primaryValue / launch.sets.reps;
     if (launch.mode === 'amrap' && launch.amrap) return elapsedMs / launch.amrap.durationMs;
     return null;
@@ -181,7 +234,10 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   let prevValue = 0;
   const paint = (s: WorkoutSnapshot): void => {
     const resting = s.phase === 'RESTING';
-    big.textContent = resting && s.primaryValue >= 60 ? clock(s.primaryValue) : String(s.primaryValue);
+    // Reps may be announced, but time ticks and rest countdowns must not flood assistive tech.
+    big.setAttribute('aria-live', isHold || resting ? 'off' : 'polite');
+    const value = resting && s.primaryValue >= 60 ? clock(s.primaryValue) : String(s.primaryValue);
+    if (big.textContent !== value) big.textContent = value;
     label.textContent = resting ? 'rest' : s.primaryLabel;
     detail.textContent = s.detail ?? '';
     view.dataset.phase = s.phase;
@@ -226,16 +282,24 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     coach.speak(COACH.finished());
     coach.vibrate([200, 80, 200]);
     void showResults().catch(() => {
-      if (outlet.isConnected) outlet.replaceChildren(screen('Could not save workout', 'Your session could not be saved. Check device storage before trying again.'));
+      if (outlet.isConnected)
+        outlet.replaceChildren(
+          screen(
+            'Could not save workout',
+            'Your session could not be saved. Check device storage before trying again.',
+          ),
+        );
     });
   });
 
   // Lifecycle: release sensors and restore app navigation. Runs once, on finish or when leaving.
   let cleanedUp = false;
+  let interrupted = false;
   const cleanup = (): void => {
     if (cleanedUp) return;
     cleanedUp = true;
     session.stop();
+    wakeLock.stop();
     setState({ activeWorkout: false });
     window.removeEventListener('hashchange', onLeave);
     document.removeEventListener('visibilitychange', onVisibility);
@@ -244,9 +308,16 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     if (!view.isConnected) cleanup();
   };
   const onVisibility = (): void => {
+    wakeLock.syncVisibility();
     if (!isHold || !document.hidden) return;
-    if (ready) session.finish();
-    else { cleanup(); window.location.hash = `#/exercise/${launch.exerciseId}`; }
+    if (ready) {
+      interrupted = true;
+      session.finish();
+      wakeLock.stop();
+    } else {
+      cleanup();
+      window.location.hash = `#/exercise/${launch.exerciseId}`;
+    }
   };
   window.addEventListener('hashchange', onLeave);
   document.addEventListener('visibilitychange', onVisibility);
@@ -258,7 +329,11 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
 
     // Nothing counted → nothing to save. Don't pollute history or streaks with empty sessions.
     if (isHold ? res.durationMs < 1000 : res.totalReps === 0) {
-      outlet.replaceChildren(isHold ? holdResults(exerciseName, launch, 0, false) : emptyResults(exerciseName, launch));
+      outlet.replaceChildren(
+        isHold
+          ? holdResults(exerciseName, launch, 0, false, interrupted)
+          : emptyResults(exerciseName, launch),
+      );
       return;
     }
 
@@ -272,12 +347,17 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
       xpEarned: 0,
     });
     if (isHold) {
-      if (outlet.isConnected) outlet.replaceChildren(holdResults(exerciseName, launch, Math.floor(res.durationMs / 1000), true));
+      if (outlet.isConnected)
+        outlet.replaceChildren(
+          holdResults(exerciseName, launch, Math.floor(res.durationMs / 1000), true, interrupted),
+        );
       return;
     }
     const outcome = await recordWorkout(res, launch.exerciseId);
     if (outlet.isConnected) outlet.replaceChildren(resultsView(exerciseName, launch, res, outcome));
   };
+
+  wakeLock.start();
 
   // No-Touch mode: on a real sensor-driven workout, run a hands-free 3-2-1 countdown before
   // starting. In manual mode (no sensor/permission) start immediately so controls are usable.
@@ -288,6 +368,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     finish.replaceChildren(icon('flag', 18), el('span', {}, ['Finish']));
   }
   ready = true;
+  setInputMode();
   startedAt = performance.now();
   void session.start(sensorUsable);
 
@@ -297,25 +378,60 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     window.setTimeout(() => {
       if (view.isConnected && motionCounting && session.sampleCount === 0) {
         switchToManual();
-        if (settings.tapToCount) setHint('hand', 'No sensor samples. Tap anywhere here to count a rep.');
-        else addManualControl('No sensor samples. Add reps with the button.');
+        if (settings.tapToCount)
+          setHint('hand', 'No sensor samples. Tap anywhere here to count a rep.');
+        else manualNote.textContent = 'No sensor samples. Add reps with the button.';
       }
     }, 4000);
   }
 }
 
-function holdResults(name: string, launch: WorkoutLaunch, seconds: number, saved: boolean): HTMLElement {
-  const result = screen(saved ? 'Hold complete' : 'No hold recorded', name);
-  result.append(el('div', { class: 'card' }, [
-    statTile(clock(seconds), 'Timed hold', 'accent'),
-    el('p', { class: 'disclaimer' }, [saved ? 'Time recorded in your history. This was a manual timer, not a verified posture measurement.' : 'Hold for at least one second to record a session.']),
-  ]), el('div', { class: 'results__actions' }, [
-    el('a', { class: 'btn btn--primary btn--lg', href: '#/home' }, ['Done']), goAgain(launch),
-  ]));
+function holdResults(
+  name: string,
+  launch: WorkoutLaunch,
+  seconds: number,
+  saved: boolean,
+  interrupted = false,
+): HTMLElement {
+  const result = screen(
+    interrupted ? 'Hold interrupted' : saved ? 'Hold complete' : 'No hold recorded',
+    name,
+  );
+  result.append(
+    el('p', { class: 'sr-only', role: 'status' }, [
+      `${interrupted ? 'Hold interrupted' : saved ? 'Hold complete' : 'No hold recorded'}. ${seconds} seconds.`,
+    ]),
+  );
+  result.append(
+    el('div', { class: 'card' }, [
+      statTile(clock(seconds), 'Timed hold', 'accent'),
+      ...(interrupted
+        ? [
+            el('p', { class: 'disclaimer' }, [
+              'The screen locked or the app was hidden. Only time before the interruption counts.',
+            ]),
+          ]
+        : []),
+      el('p', { class: 'disclaimer' }, [
+        saved
+          ? 'Time recorded in your history. This was a manual timer, not a verified posture measurement.'
+          : 'Hold for at least one second to record a session.',
+      ]),
+    ]),
+    el('div', { class: 'results__actions' }, [
+      el('a', { class: 'btn btn--primary btn--lg', href: '#/home' }, ['Done']),
+      goAgain(launch),
+    ]),
+  );
   return result;
 }
 
-function resultsView(name: string, launch: WorkoutLaunch, res: WorkoutResult, outcome: WorkoutOutcome): HTMLElement {
+function resultsView(
+  name: string,
+  launch: WorkoutLaunch,
+  res: WorkoutResult,
+  outcome: WorkoutOutcome,
+): HTMLElement {
   const results = screen('Workout complete', `${name}, ${MODE_LABEL[res.mode].toLowerCase()}`);
   results.classList.add('results');
 
@@ -336,9 +452,18 @@ function resultsView(name: string, launch: WorkoutLaunch, res: WorkoutResult, ou
         el('span', { class: 'level-card__level' }, [`Level ${outcome.level}`]),
         el('span', { class: 'level-card__xp' }, [`${lp.xpIntoLevel} / ${lp.xpForNextLevel} XP`]),
       ]),
-      el('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': 'Progress to next level' }, [
-        el('div', { class: 'bar__fill', style: `width:${pct}%` }),
-      ]),
+      el(
+        'div',
+        {
+          class: 'bar',
+          role: 'progressbar',
+          'aria-valuemin': '0',
+          'aria-valuemax': '100',
+          'aria-valuenow': String(pct),
+          'aria-label': 'Progress to next level',
+        },
+        [el('div', { class: 'bar__fill', style: `width:${pct}%` })],
+      ),
     ]),
   );
 
@@ -346,13 +471,16 @@ function resultsView(name: string, launch: WorkoutLaunch, res: WorkoutResult, ou
   if (outcome.leveledUp) wins.push(win('star', `Level up! You’re now level ${outcome.level}.`));
   if (outcome.newPRs.length > 0) {
     const metric = outcome.newPRs.includes('maxReps') ? 'maxReps' : outcome.newPRs[0];
-    wins.push(win('trophy', `New personal best: ${prLabel(metric).toLowerCase()} (${res.totalReps}).`));
+    wins.push(
+      win('trophy', `New personal best: ${prLabel(metric).toLowerCase()} (${res.totalReps}).`),
+    );
   }
   for (const id of outcome.newAchievements) {
     const def = ACHIEVEMENTS.find((a) => a.id === id);
     wins.push(win('star', `Achievement unlocked: ${def?.name ?? id}`));
   }
-  if (outcome.streak > 1) wins.push(win('flame', `${outcome.streak}-day streak. Keep it going tomorrow.`));
+  if (outcome.streak > 1)
+    wins.push(win('flame', `${outcome.streak}-day streak. Keep it going tomorrow.`));
   if (wins.length > 0) results.append(el('ul', { class: 'wins' }, wins));
 
   results.append(
@@ -375,7 +503,9 @@ function emptyResults(name: string, launch: WorkoutLaunch): HTMLElement {
     ]),
     el('div', { class: 'results__actions' }, [
       goAgain(launch, 'Try again'),
-      el('a', { class: 'btn btn--ghost btn--lg', href: `#/exercise/${launch.exerciseId}` }, ['Change setup']),
+      el('a', { class: 'btn btn--ghost btn--lg', href: `#/exercise/${launch.exerciseId}` }, [
+        'Change setup',
+      ]),
     ]),
   );
   return results;
@@ -383,7 +513,10 @@ function emptyResults(name: string, launch: WorkoutLaunch): HTMLElement {
 
 /** Re-runs the exact same workout (fresh session, same settings). */
 function goAgain(launch: WorkoutLaunch, label = 'Go again'): HTMLElement {
-  const btn = el('button', { class: 'btn btn--lg', type: 'button' }, [icon('rotate', 18), el('span', {}, [label])]);
+  const btn = el('button', { class: 'btn btn--lg', type: 'button' }, [
+    icon('rotate', 18),
+    el('span', {}, [label]),
+  ]);
   btn.addEventListener('click', () => {
     setPendingLaunch({ ...launch });
     // Same route → change the query so the router re-renders a fresh session.
@@ -393,7 +526,10 @@ function goAgain(launch: WorkoutLaunch, label = 'Go again'): HTMLElement {
 }
 
 function win(iconName: IconName, text: string): HTMLElement {
-  return el('li', { class: 'win' }, [el('span', { class: 'win__icon' }, [icon(iconName, 18)]), el('span', {}, [text])]);
+  return el('li', { class: 'win' }, [
+    el('span', { class: 'win__icon' }, [icon(iconName, 18)]),
+    el('span', {}, [text]),
+  ]);
 }
 
 async function runCountdown(

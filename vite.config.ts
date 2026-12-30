@@ -19,7 +19,10 @@ export default defineConfig({
         globIgnores: ['**/exercises/*-poster.webp'],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/forma-workout-app/exercises/') && url.pathname.endsWith('-poster.webp'),
+            urlPattern: ({ url }) =>
+              url.origin === self.location.origin &&
+              url.pathname.startsWith('/forma-workout-app/exercises/') &&
+              url.pathname.endsWith('-poster.webp'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'forma-exercise-posters-v1',

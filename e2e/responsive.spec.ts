@@ -92,3 +92,54 @@ test('challenge starts at the displayed goal, not the last used workout', async 
   const input = page.locator('#x-target-reps:visible, #x-hold-time:visible');
   await expect(input).toHaveValue(String(target));
 });
+
+test('motion taps are inert, explicit manual mode counts, and wake lock releases', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  // Mock platform capabilities, not app logic: real browser click and route lifecycle.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'Accelerometer', { value: undefined, configurable: true });
+    Object.defineProperty(window, 'DeviceMotionEvent', { value: Event, configurable: true });
+    document.documentElement?.setAttribute('data-wake', 'idle');
+    class Lock extends EventTarget {
+      released = false;
+      async release() {
+        this.released = true;
+        document.documentElement.dataset.wake = 'released';
+        this.dispatchEvent(new Event('release'));
+      }
+    }
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: async () => {
+          document.documentElement.dataset.wake = 'held';
+          return new Lock();
+        },
+      },
+    });
+  });
+  await page.goto('./#/exercise/squat', { waitUntil: 'domcontentloaded' });
+  await page.locator('.segmented__btn', { hasText: 'Free' }).click();
+  await page.locator('#x-target-reps').fill('1');
+  await page
+    .locator('.pwa-banner button')
+    .click({ timeout: 1500 })
+    .catch(() => {});
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  const change = page.getByRole('button', { name: 'Switch to manual' });
+  await expect(change).toBeEnabled({ timeout: 6000 });
+  await expect(page.locator('html')).toHaveAttribute('data-wake', 'held');
+  await noPageOverflow(page);
+  const stage = page.locator('.workout__stage');
+  await stage.click();
+  await expect(page.locator('.workout__mode')).toContainText('Estimated motion reps');
+  await expect(page.locator('.rep-count')).toHaveText('0');
+  await change.click();
+  await expect(stage).toHaveClass(/tappable/);
+  await expect(page.locator('.rep-count')).toHaveText('0');
+  await stage.click();
+  await expect(page.getByRole('heading', { name: 'Workout complete' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-wake', 'released');
+});

@@ -145,7 +145,8 @@ export const GYM_SPLITS: readonly GymSplit[] = [
     id: 'ppl',
     short: 'PPL',
     name: 'Push / Pull / Legs',
-    description: 'Train by movement pattern — pushing, pulling, then legs. Scales from 3 to 6 days a week.',
+    description:
+      'Train by movement pattern — pushing, pulling, then legs. Scales from 3 to 6 days a week.',
     level: 'Intermediate · 3–6 days/week',
     days: [
       {
@@ -153,8 +154,24 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Push',
         focus: 'Chest · Shoulders · Triceps',
         slots: [
-          slot('push-chest-primary', 'Chest', 'Primary Press', '3–4', '6–10', CHEST_PRIMARY, 'Incline Bench Press'),
-          slot('push-chest-secondary', 'Chest', 'Secondary Press', '3', '8–12', CHEST_SECONDARY, 'Bench Press'),
+          slot(
+            'push-chest-primary',
+            'Chest',
+            'Primary Press',
+            '3–4',
+            '6–10',
+            CHEST_PRIMARY,
+            'Incline Bench Press',
+          ),
+          slot(
+            'push-chest-secondary',
+            'Chest',
+            'Secondary Press',
+            '3',
+            '8–12',
+            CHEST_SECONDARY,
+            'Bench Press',
+          ),
           slot('push-chest-iso', 'Chest', 'Isolation', '3', '12–15', CHEST_ISOLATION, 'Pec Deck'),
           slot('push-sh-press', 'Shoulders', 'Shoulder Press', '3', '6–10', SHOULDER_PRESS),
           slot('push-sh-side', 'Shoulders', 'Side Delts', '3', '12–20', SIDE_DELTS),
@@ -194,7 +211,8 @@ export const GYM_SPLITS: readonly GymSplit[] = [
     id: 'upper-lower',
     short: 'U/L',
     name: 'Upper / Lower',
-    description: 'Alternate upper- and lower-body days. A great 4-day balance of frequency and recovery.',
+    description:
+      'Alternate upper- and lower-body days. A great 4-day balance of frequency and recovery.',
     level: 'Beginner–Intermediate · 4 days/week',
     days: [
       {

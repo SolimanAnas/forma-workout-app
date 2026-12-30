@@ -31,11 +31,20 @@ export function createEngine(launch: WorkoutLaunch): WorkoutEngine {
     case 'free':
       return new FreeRepsEngine({ exerciseId: launch.exerciseId, ...launch.free });
     case 'sets':
-      return new SetsEngine({ exerciseId: launch.exerciseId, ...requireConfig(launch.sets, 'sets') });
+      return new SetsEngine({
+        exerciseId: launch.exerciseId,
+        ...requireConfig(launch.sets, 'sets'),
+      });
     case 'amrap':
-      return new AmrapEngine({ exerciseId: launch.exerciseId, ...requireConfig(launch.amrap, 'amrap') });
+      return new AmrapEngine({
+        exerciseId: launch.exerciseId,
+        ...requireConfig(launch.amrap, 'amrap'),
+      });
     case 'emom':
-      return new EmomEngine({ exerciseId: launch.exerciseId, ...requireConfig(launch.emom, 'emom') });
+      return new EmomEngine({
+        exerciseId: launch.exerciseId,
+        ...requireConfig(launch.emom, 'emom'),
+      });
     case 'circuit':
       return new CircuitEngine(requireConfig(launch.circuit, 'circuit'));
   }

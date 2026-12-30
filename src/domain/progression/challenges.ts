@@ -41,7 +41,9 @@ export function generateDailyChallenge(
   }
 
   const difficulty = exercise.difficulty ?? 2;
-  const reps = (difficulty >= 4 ? [3, 4, 5, 6] : difficulty >= 3 ? [5, 6, 8, 10] : [8, 10, 12, 15])[h % 4];
+  const reps = (difficulty >= 4 ? [3, 4, 5, 6] : difficulty >= 3 ? [5, 6, 8, 10] : [8, 10, 12, 15])[
+    h % 4
+  ];
   return {
     id: `${date}:${exercise.id}:reps`,
     date,

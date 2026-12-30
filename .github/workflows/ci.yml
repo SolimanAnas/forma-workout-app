@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -23,6 +24,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run lint
+      - name: Check formatting of changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD | xargs -0 -r npx prettier --check --ignore-unknown --
       - run: npm run build
       - run: TZ=Asia/Dubai npm test -- tests/domain/hold.test.ts
       - run: TZ=America/New_York npm test -- tests/domain/hold.test.ts

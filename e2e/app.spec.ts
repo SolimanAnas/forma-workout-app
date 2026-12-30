@@ -12,7 +12,10 @@ test.describe('Forma PWA', () => {
     await expect(page.locator('.screen__title')).toHaveText('Workout');
     await expect(page.locator('a.pick-btn')).toHaveCount(18);
     await expect(page.locator('a.pick-btn').first()).toHaveAttribute('href', /#\/exercise\//);
-    await expect(page.locator('.app-nav__item[href="#/workout"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.app-nav__item[href="#/workout"]')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
 
     // Search narrows the library; the old Exercises link still lands here.
     await page.locator('input[type="search"]').fill('plank');
@@ -32,7 +35,10 @@ test.describe('Forma PWA', () => {
     await expect(page.locator('button.btn--primary', { hasText: 'Start' })).toBeVisible();
   });
 
-  test('registers a service worker and works offline after first load', async ({ page, context }) => {
+  test('registers a service worker and works offline after first load', async ({
+    page,
+    context,
+  }) => {
     await page.goto('./', { waitUntil: 'domcontentloaded' });
     // Wait for the SW to be ready and controlling (clientsClaim).
     await page.waitForFunction(() => navigator.serviceWorker?.ready.then(() => true), null, {
@@ -55,7 +61,10 @@ test.describe('Forma PWA', () => {
     await page.locator('#f-sensor-counting').uncheck();
     await page.goto('./#/exercise/pushup', { waitUntil: 'domcontentloaded' });
     await page.locator('.segmented__btn', { hasText: 'Free' }).click();
-    await page.locator('.pwa-banner button').click({ timeout: 1500 }).catch(() => {});
+    await page
+      .locator('.pwa-banner button')
+      .click({ timeout: 1500 })
+      .catch(() => {});
     await page.locator('button.btn--primary', { hasText: 'Start' }).click();
 
     await expect(page.locator('.workout .rep-count')).toBeVisible();
@@ -69,7 +78,10 @@ test.describe('Forma PWA', () => {
     await page.locator('#f-sensor-counting').uncheck();
     await page.goto('./#/exercise/pushup', { waitUntil: 'domcontentloaded' });
     await page.locator('.segmented__btn', { hasText: 'Free' }).click();
-    await page.locator('.pwa-banner button').click({ timeout: 1500 }).catch(() => {});
+    await page
+      .locator('.pwa-banner button')
+      .click({ timeout: 1500 })
+      .catch(() => {});
     await page.locator('input[type="number"]').first().fill('2'); // target 2 reps
     await page.locator('button.btn--primary', { hasText: 'Start' }).click();
 

@@ -68,7 +68,10 @@ export function mountShell(root: HTMLElement): HTMLElement {
   skip.addEventListener('click', (e) => {
     e.preventDefault();
     const heading = outlet.querySelector<HTMLElement>('h1');
-    if (heading) { heading.tabIndex = -1; heading.focus(); }
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
   });
 
   const shell = el('div', { class: 'app-shell' }, [skip, header, outlet, nav]);

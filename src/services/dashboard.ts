@@ -61,7 +61,11 @@ export async function loadDashboard(now: number = Date.now()): Promise<Dashboard
   const todayHoldByExercise: Record<string, number> = {};
   for (const w of todayWorkouts) {
     const entries = entriesOf(w);
-    if (w.totalReps === 0 && entries.length === 1 && getExerciseById(entries[0].exerciseId)?.type === 'duration') {
+    if (
+      w.totalReps === 0 &&
+      entries.length === 1 &&
+      getExerciseById(entries[0].exerciseId)?.type === 'duration'
+    ) {
       const id = entries[0].exerciseId;
       todayHoldByExercise[id] = (todayHoldByExercise[id] ?? 0) + Math.max(0, w.durationSec);
     }
@@ -74,7 +78,11 @@ export async function loadDashboard(now: number = Date.now()): Promise<Dashboard
     const reps = workouts
       .filter((w) => localDayIndex(w.date) === day)
       .reduce((s, w) => s + w.totalReps, 0);
-    return { label: DAY_LABELS[localDayLabel(day)], reps, active: workouts.some((w) => localDayIndex(w.date) === day) };
+    return {
+      label: DAY_LABELS[localDayLabel(day)],
+      reps,
+      active: workouts.some((w) => localDayIndex(w.date) === day),
+    };
   });
 
   const muscle = muscleVolume(

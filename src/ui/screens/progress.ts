@@ -23,7 +23,8 @@ export async function renderProgress(outlet: HTMLElement): Promise<void> {
 }
 
 function levelCard(d: DashboardData): HTMLElement {
-  const pct = d.progress.xpForNextLevel > 0 ? d.progress.xpIntoLevel / d.progress.xpForNextLevel : 0;
+  const pct =
+    d.progress.xpForNextLevel > 0 ? d.progress.xpIntoLevel / d.progress.xpForNextLevel : 0;
   return el('div', { class: 'card hero-card' }, [
     levelRing(pct, String(d.progress.level), 'Level'),
     el('div', { class: 'exercise-item__meta hero-card__xp' }, [
@@ -80,9 +81,17 @@ function muscleCard(d: DashboardData): HTMLElement {
 }
 
 function prCard(d: DashboardData): HTMLElement {
-  const card = el('div', { class: 'card' }, [el('div', { class: 'eyebrow' }, ['Personal records'])]);
+  const card = el('div', { class: 'card' }, [
+    el('div', { class: 'eyebrow' }, ['Personal records']),
+  ]);
   for (const pr of d.prs) {
-    if (pr.metric === 'highestVolume' && d.prs.some((p) => p.exerciseId === pr.exerciseId && p.metric === 'maxReps' && p.value === pr.value)) continue;
+    if (
+      pr.metric === 'highestVolume' &&
+      d.prs.some(
+        (p) => p.exerciseId === pr.exerciseId && p.metric === 'maxReps' && p.value === pr.value,
+      )
+    )
+      continue;
     const name = getExerciseById(pr.exerciseId)?.name ?? pr.exerciseId;
     card.append(stat(`${name} · ${prLabel(pr.metric)}`, String(pr.value)));
   }
@@ -107,11 +116,21 @@ function recentCard(d: DashboardData): HTMLElement {
     return card;
   }
   for (const w of d.recent) {
-    const entries = (w.exercises as { exerciseId?: string }[]).filter(e => !!e?.exerciseId);
-    const names = entries.map(e => getExerciseById(e.exerciseId!)?.name ?? e.exerciseId).join(', ') || 'Workout';
-    const hold = w.totalReps === 0 && entries.length === 1 && getExerciseById(entries[0].exerciseId!)?.type === 'duration';
-    const mode = hold ? 'Timed hold' : MODE_LABEL[w.mode as keyof typeof MODE_LABEL] ?? w.mode;
-    card.append(stat(`${names} · ${relativeDay(w.date)} · ${mode}`, hold ? `${clock(w.durationSec)} hold` : `${w.totalReps} reps`));
+    const entries = (w.exercises as { exerciseId?: string }[]).filter((e) => !!e?.exerciseId);
+    const names =
+      entries.map((e) => getExerciseById(e.exerciseId!)?.name ?? e.exerciseId).join(', ') ||
+      'Workout';
+    const hold =
+      w.totalReps === 0 &&
+      entries.length === 1 &&
+      getExerciseById(entries[0].exerciseId!)?.type === 'duration';
+    const mode = hold ? 'Timed hold' : (MODE_LABEL[w.mode as keyof typeof MODE_LABEL] ?? w.mode);
+    card.append(
+      stat(
+        `${names} · ${relativeDay(w.date)} · ${mode}`,
+        hold ? `${clock(w.durationSec)} hold` : `${w.totalReps} reps`,
+      ),
+    );
   }
   return card;
 }

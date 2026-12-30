@@ -45,3 +45,12 @@ Verify exact source with typecheck, unit, lint, build; browser CI with desktop a
 - Added PR-only CI coverage (also runs on master pushes): local-day checks in Dubai/New York, 12 Chromium E2E cases including compact 320px, 390px, foldable 672px, short landscape, and tablet widths in both themes. Local browser download was blocked, but GitHub Actions run [52836719361](https://github.com/SolimanAnas/forma-workout-app/actions/runs/52836719361) on commit `81254f4` passed all 12 E2E tests (18.4s), including five viewport sizes in both color schemes, offline reload, manual reps, hold-time history and challenge targets. Both CI jobs passed.
 - New tests cover safe manual sensor mode, delayed sensor startup, duration completion/early stop, realistic target ranges, and local midnight (including DST).
 - No database schema/version, production data, signing or hosting settings changed. Existing workout storage API used for manually timed holds; legacy records preserved.
+
+### Review follow-up (before merge)
+
+- [x] A separate manual-counting control replaces accidental stage taps during motion workouts. Manual counting is still accessible when motion is unavailable or tap-to-count is off.
+- [x] Request and release the screen wake lock while working out, including countdown; re-request on returning to visible rep sessions. If unsupported or revoked, explain that the display must stay awake; interrupted holds preserve only elapsed visible time and report the interruption.
+- [x] Keep timer/rest ticks out of the screen-reader live region; announce reps and completion, with no repeated DOM writes for unchanged rep values.
+- [x] Migrate only Forma poster URLs from the legacy generic cache, preserving fresher copies and sibling apps' entries.
+- [x] Format files touched by this PR and add a changed-file Prettier gate to CI; unrelated legacy formatting remains a separate cleanup.
+- Real-device sleep/low-power and TalkBack/VoiceOver behavior remain physical test gates.

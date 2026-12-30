@@ -83,7 +83,9 @@ export class Router {
       const message = document.createElement('p');
       message.textContent = 'Check device storage and try again.';
       const back = document.createElement('a');
-      back.href = '#/home'; back.className = 'btn'; back.textContent = 'Back to Home';
+      back.href = '#/home';
+      back.className = 'btn';
+      back.textContent = 'Back to Home';
       view.replaceChildren(title, message, back);
     }
     if (seq !== this.navSeq) return;

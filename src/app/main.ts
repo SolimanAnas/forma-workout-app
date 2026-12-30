@@ -58,9 +58,12 @@ void bootstrap().catch(() => {
   title.className = 'screen__title';
   title.textContent = 'Forma could not start';
   const detail = document.createElement('p');
-  detail.textContent = 'Check that your browser allows local storage. Reload after checking; your data has not been cleared.';
+  detail.textContent =
+    'Check that your browser allows local storage. Reload after checking; your data has not been cleared.';
   const retry = document.createElement('button');
-  retry.className = 'btn btn--primary'; retry.textContent = 'Retry';
+  retry.className = 'btn btn--primary';
+  retry.textContent = 'Retry';
   retry.addEventListener('click', () => location.reload());
-  error.append(title, detail, retry); root.replaceChildren(error);
+  error.append(title, detail, retry);
+  root.replaceChildren(error);
 });

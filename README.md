@@ -11,15 +11,15 @@ app estimates repetitions from movement when supported, provides manual counting
 
 ## Status
 
-| Milestone | State |
-|---|---|
-| 1 · Foundation (PWA shell, routing, theme, IndexedDB) | ✅ |
-| 2 · Sensor layer (adapters, permissions, diagnostics, record/replay) | ✅ |
-| 3 · Exercise/rep engine (signal DSP, state machine, calibration, 5 profiles) | ✅ |
-| 4 · Workout engine (free/sets/AMRAP/EMOM/circuit, rest timer, live wiring) | ✅ |
-| 5 · Progression (XP, levels, PRs, achievements, streak, dashboard, challenges) | ✅ |
-| 6 · Coach & no-touch (speech/audio/vibration, countdown, cues) | ✅ |
-| 7 · QA & deploy (unit + e2e tests, a11y, docs, GH Pages) | ⏳ device verification pending |
+| Milestone                                                                      | State                          |
+| ------------------------------------------------------------------------------ | ------------------------------ |
+| 1 · Foundation (PWA shell, routing, theme, IndexedDB)                          | ✅                             |
+| 2 · Sensor layer (adapters, permissions, diagnostics, record/replay)           | ✅                             |
+| 3 · Exercise/rep engine (signal DSP, state machine, calibration, 5 profiles)   | ✅                             |
+| 4 · Workout engine (free/sets/AMRAP/EMOM/circuit, rest timer, live wiring)     | ✅                             |
+| 5 · Progression (XP, levels, PRs, achievements, streak, dashboard, challenges) | ✅                             |
+| 6 · Coach & no-touch (speech/audio/vibration, countdown, cues)                 | ✅                             |
+| 7 · QA & deploy (unit + e2e tests, a11y, docs, GH Pages)                       | ⏳ device verification pending |
 
 **159 unit/integration tests (Vitest) pass locally; 12 E2E cases (Playwright/Chromium) are configured.** Real-device sensor accuracy
 is validated against synthetic fixtures only; on-device verification is outstanding (needs a phone).

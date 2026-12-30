@@ -57,7 +57,10 @@ export async function renderProfile(outlet: HTMLElement): Promise<void> {
         'Sensor counting',
         'Estimate reps from the movement of your phone. Accuracy depends on placement and hardware.',
         settings.sensorCounting,
-        (v) => { setState({ sensorCounting: v }); void setSetting('sensorCounting', v); },
+        (v) => {
+          setState({ sensorCounting: v });
+          void setSetting('sensorCounting', v);
+        },
       ),
     ]),
   );
@@ -133,14 +136,18 @@ function aboutCard(): HTMLElement {
 
     // Developer.
     el('div', { class: 'about__dev' }, [
-      el('span', { class: 'about__avatar about__initials', 'aria-hidden':'true' }, ['SA']),
+      el('span', { class: 'about__avatar about__initials', 'aria-hidden': 'true' }, ['SA']),
       el('div', { class: 'about__dev-body' }, [
         el('div', { class: 'about__dev-name' }, ['Soliman Anas']),
-        el('div', { class: 'about__dev-role' }, ['EMT, RN, MSN, MBA · Graphic Designer & Web Developer']),
+        el('div', { class: 'about__dev-role' }, [
+          'EMT, RN, MSN, MBA · Graphic Designer & Web Developer',
+        ]),
         el('div', { class: 'about__dev-links' }, [
           extLink('GitHub', 'https://github.com/solimananas'),
           extLink('Live app', 'https://solimananas.github.io/forma-workout-app/'),
-          el('a', { class: 'about__link', href: `${import.meta.env.BASE_URL}privacy.html` }, ['Privacy']),
+          el('a', { class: 'about__link', href: `${import.meta.env.BASE_URL}privacy.html` }, [
+            'Privacy',
+          ]),
         ]),
       ]),
     ]),
@@ -172,7 +179,11 @@ function segmented<T extends string>(
   current: T,
   onChange: (v: T) => void,
 ): { row: HTMLElement; set: (v: T) => void } {
-  const group = el('div', { class: 'segmented segmented--compact', role: 'group', 'aria-label': label });
+  const group = el('div', {
+    class: 'segmented segmented--compact',
+    role: 'group',
+    'aria-label': label,
+  });
   const buttons = options.map((o) => {
     const b = el('button', { class: 'segmented__btn', type: 'button' }, [o.label]);
     b.dataset.value = o.value;
@@ -193,7 +204,12 @@ function segmented<T extends string>(
   };
 }
 
-function toggleField(label: string, help: string, checked: boolean, onChange: (v: boolean) => void): HTMLElement {
+function toggleField(
+  label: string,
+  help: string,
+  checked: boolean,
+  onChange: (v: boolean) => void,
+): HTMLElement {
   const id = `f-${label.toLowerCase().replace(/\s+/g, '-')}`;
   const input = el('input', {
     type: 'checkbox',
