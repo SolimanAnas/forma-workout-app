@@ -2778,3 +2778,21 @@ body:has(.is-focus-mode) .toast-region {
   min-height: 44px;
   color: var(--color-accent-text);
 }
+
+/* Transparent exercise illustrations need a stable, high-contrast backing in both themes. */
+.exercise-art--photo,
+.guide-art--photo {
+  background: #f4f5ef;
+}
+.guide-art--photo {
+  flex-basis: 116px;
+  width: 116px;
+  height: 116px;
+}
+@media (max-width: 375px) {
+  .guide-art--photo {
+    flex-basis: 96px;
+    width: 96px;
+    height: 96px;
+  }
+}

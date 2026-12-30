@@ -81,12 +81,13 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
   // The old mascot posters contain small, inconsistent embedded instructions.
   // Keep the artwork decorative; readable original text is the source of guidance.
   if (guide) {
+    const photo = exercise.detectionProfile === null;
     const picture = el('img', {
-      class: 'guide-art',
+      class: photo ? 'guide-art guide-art--photo' : 'guide-art',
       src: exerciseImage(exercise.id),
       alt: '',
-      width: '76',
-      height: '76',
+      width: photo ? '116' : '76',
+      height: photo ? '116' : '76',
     });
     picture.addEventListener('error', () =>
       picture.replaceWith(
@@ -99,6 +100,9 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
         el('div', { class: 'guide-summary__copy' }, [
           el('strong', {}, [guide.purpose]),
           el('p', { class: 'exercise-item__meta' }, [guide.equipment]),
+          ...(exercise.id === 'dead-bug'
+            ? [el('p', { class: 'exercise-item__meta' }, ['Shown: leg-only variation'])]
+            : []),
           el('p', { class: 'exercise-item__meta' }, [
             isHold
               ? 'Manual timer'

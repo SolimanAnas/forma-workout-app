@@ -250,7 +250,7 @@ export const GUIDES: Record<string, ExerciseGuide> = {
       'Return to start and switch sides.',
     ],
     'Stop the reach before your lower back arches or you lose control.',
-    'Move just one leg and tap the heel closer to your body.',
+    'Keep both arms pointing up and alternate heel taps or short leg reaches; keep your head relaxed on the mat.',
     'One reach and return per side; alternate.',
     6,
   ),

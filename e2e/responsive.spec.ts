@@ -172,3 +172,34 @@ test('beginner routine opens a manual-only exercise with the suggested target', 
   for (let i = 0; i < 5; i++) await stage.click();
   await expect(page.getByRole('heading', { name: 'Workout complete' })).toBeVisible();
 });
+
+test('all six new exercise illustrations are decoded offline', async ({ page, context }) => {
+  await page.goto('./#/workout', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+    timeout: 15000,
+  });
+  const ids = [
+    'wall-pushup',
+    'chair-squat',
+    'glute-bridge',
+    'reverse-lunge',
+    'bird-dog',
+    'dead-bug',
+  ];
+  await context.setOffline(true);
+  try {
+    const decoded = await page.evaluate(async (names) => {
+      return Promise.all(
+        names.map(async (id) => {
+          const img = new Image();
+          img.src = new URL(`exercises/${id}.webp`, document.baseURI).href;
+          await img.decode();
+          return [img.naturalWidth, img.naturalHeight];
+        }),
+      );
+    }, ids);
+    expect(decoded).toEqual(ids.map(() => [416, 416]));
+  } finally {
+    await context.setOffline(false);
+  }
+});

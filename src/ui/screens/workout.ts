@@ -166,7 +166,7 @@ export function renderWorkout(outlet: HTMLElement): void {
 
 function pickCard(ex: ExerciseDefinition): HTMLElement {
   const img = el('img', {
-    class: 'pick-btn__img',
+    class: ex.detectionProfile === null ? 'pick-btn__img exercise-art--photo' : 'pick-btn__img',
     src: exerciseImage(ex.id),
     alt: '',
     loading: 'lazy',

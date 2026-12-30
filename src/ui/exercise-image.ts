@@ -1,12 +1,11 @@
 import { EXERCISE_ICONS } from './exercise-icons';
-
 import { getExerciseById } from '../domain/exercise/definitions';
 
 const isManual = (id: string): boolean => getExerciseById(id)?.detectionProfile === null;
 
 /** Small square icon (buttons, lists). */
 export function exerciseImage(id: string): string {
-  return `${import.meta.env.BASE_URL}exercises/${id}.${isManual(id) ? 'svg' : 'webp'}`;
+  return `${import.meta.env.BASE_URL}exercises/${id}.webp`;
 }
 
 /** Large detailed poster (exercise detail page). */
