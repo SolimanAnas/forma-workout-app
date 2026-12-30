@@ -20,7 +20,7 @@ Scope: repair and refine the existing TypeScript/Vite PWA, not a rewrite. Keep o
 
 ## P1 — UI/UX refinement
 
-- [x] Address grid min-content overflow, narrow action rows, long names, calendar/stepper controls, touch targets, side notches and short-height workout controls. Browser viewport verification is pending CI; no global overflow masking.
+- [x] Address grid min-content overflow, narrow action rows, long names, calendar/stepper controls, touch targets, side notches and short-height workout controls. Chromium viewport regression passed in CI; physical safe-area testing remains; no global overflow masking.
 - [x] Refine dark/light palettes (mint/jade, charcoal and ivory), hierarchy, cards, primary actions and compact controls. Restore the existing Progress screen and move detailed history away from Today.
 - [x] Include primary/secondary muscles in search; retain clear empty results. Show whole posters using contain instead of cropping. Text technique instructions and small image fallback work offline.
 - [x] Make settings' external avatar offline-safe; keep the public developer credit and do not add tracking. Avoid unverified version claims.
@@ -30,7 +30,7 @@ Scope: repair and refine the existing TypeScript/Vite PWA, not a rewrite. Keep o
 
 - [ ] Validate each movement on real Android/iOS hardware across placements and device rates; record false-positive/negative counts. Motion/no-touch and fitness guidance must not be advertised as medically validated.
 - [ ] Design real gym session history, load/sets/reps/rest and persistence of custom slots; clarify current session-only additions. Requires product decision before altering persistent model.
-- [ ] Review exercise illustrations (including missing detailed leg-flutters art), every program's progression/recovery, unilateral rep definitions, camera fallback, rest/pause semantics, and assistance/substitutions with a qualified fitness reviewer.
+- [ ] Review exercise illustrations (including the leg-flutters poster derived from icon art), every program's progression/recovery, unilateral rep definitions, camera fallback, rest/pause semantics, and assistance/substitutions with a qualified fitness reviewer.
 - [ ] Audit coach privacy (OS speech service), permission UX, storage failure and export/restore, app install/update and cache isolation across same-origin apps. No new backend.
 - [ ] Revisit max-set PR semantics, volume estimates, progression caps, long-term chart/history drill-down, localization, and accessibility at 200% zoom. Do not alter historical scores.
 - [ ] Run physical Android portrait/landscape, foldable, iOS Safari, offline/airplane mode, permission denied, lock/unlock, long workout and recovery tests.
@@ -42,6 +42,6 @@ Verify exact source with typecheck, unit, lint, build; browser CI with desktop a
 ## First-pass verification
 
 - 159 unit/integration tests (24 files), typecheck, lint, build passed locally. Build JS ~39.8 KiB gzip; precache 50 entries (~2.06 MiB) including offline privacy policy.
-- Added PR-only CI coverage (also runs on master pushes): local-day checks in Dubai/New York, 12 Chromium E2E cases including compact 320px, 390px, foldable 672px, short landscape, and tablet widths in both themes. Browser results pending; local browser download blocked.
+- Added PR-only CI coverage (also runs on master pushes): local-day checks in Dubai/New York, 12 Chromium E2E cases including compact 320px, 390px, foldable 672px, short landscape, and tablet widths in both themes. Local browser download was blocked, but GitHub Actions run [52836719361](https://github.com/SolimanAnas/forma-workout-app/actions/runs/52836719361) on commit `81254f4` passed all 12 E2E tests (18.4s), including five viewport sizes in both color schemes, offline reload, manual reps, hold-time history and challenge targets. Both CI jobs passed.
 - New tests cover safe manual sensor mode, delayed sensor startup, duration completion/early stop, realistic target ranges, and local midnight (including DST).
 - No database schema/version, production data, signing or hosting settings changed. Existing workout storage API used for manually timed holds; legacy records preserved.
