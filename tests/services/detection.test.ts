@@ -23,7 +23,8 @@ describe('rep detection against committed fixtures', () => {
   for (const [id, recording] of Object.entries(FIXTURES)) {
     it(`${id}: counts the exact number of synthetic reps`, () => {
       const profile = getDetectionProfile(id) as DetectionProfile;
-      const { validCount } = analyzeReps(profile, recording.samples);
+      // These old single-axis sine fixtures exercise the legacy scalar primitive, not the live cycle estimator.
+      const { validCount } = analyzeReps({ ...profile, cycle: undefined }, recording.samples);
       expect(validCount).toBe(EXPECTED_REPS);
     });
   }

@@ -66,7 +66,7 @@ function challengeCard(data: DashboardData): HTMLElement {
   const remaining = Math.max(0, c.target - done);
 
   const img = el('img', {
-    class: 'challenge__img',
+    class: 'challenge__img exercise-art--photo',
     src: exerciseImage(c.exerciseId),
     alt: '',
     width: '88',

@@ -1,5 +1,6 @@
 import type { SensorSample } from '../sensors/types';
 import type { DetectionProfile } from '../domain/exercise/detection-profiles';
+import { MotionCycleDetector } from '../domain/rep/motion-cycle';
 import { RepEngine } from '../domain/rep/engine';
 import type { RepResult } from '../domain/rep/types';
 import { LowPassFilter, magnitude3 } from '../domain/signal/filters';
@@ -14,6 +15,7 @@ import { Calibrator, type CalibrationResult } from '../domain/calibration/calibr
 export class RepDetector {
   private readonly engine: RepEngine;
   private readonly lp: LowPassFilter;
+  private readonly cycle: MotionCycleDetector | null;
 
   constructor(
     private readonly profile: DetectionProfile,
@@ -25,6 +27,7 @@ export class RepDetector {
       targetDurationMs: profile.targetDurationMs || undefined,
     });
     this.lp = new LowPassFilter(alpha);
+    this.cycle = profile.cycle ? new MotionCycleDetector(profile.cycle) : null;
   }
 
   setBaseline(baseline: number): void {
@@ -33,20 +36,29 @@ export class RepDetector {
 
   push(sample: SensorSample): RepResult | null {
     if (sample.kind !== this.profile.sensor) return null;
+    if (this.cycle) {
+      if ([sample.x, sample.y, sample.z].some((v) => v === undefined)) return null;
+      return this.cycle.push(sample.t, [sample.x!, sample.y!, sample.z!]);
+    }
     const axisValue = sample[this.profile.axis] ?? 0;
     const signal = this.lp.next(this.profile.direction * (axisValue - this.baseline));
     return this.engine.push(sample.t, signal);
   }
 
   get count(): number {
-    return this.engine.count;
+    return this.cycle?.count ?? this.engine.count;
   }
 
   get attempts(): number {
-    return this.engine.attempts;
+    return this.cycle?.attempts ?? this.engine.attempts;
+  }
+
+  get ready(): boolean {
+    return this.cycle?.ready ?? true;
   }
 
   reset(): void {
+    this.cycle?.reset();
     this.engine.reset();
     this.lp.reset();
   }

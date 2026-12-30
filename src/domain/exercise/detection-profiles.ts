@@ -1,4 +1,5 @@
 import type { RepProfile } from '../rep/types';
+import type { CycleConfig } from '../rep/motion-cycle';
 import type { ExerciseType, SensorId } from './types';
 
 /**
@@ -20,6 +21,8 @@ export interface DetectionProfile {
   expectedAmplitude: number;
   targetDurationMs: number;
   rep: RepProfile;
+  /** Complete-cycle estimator for actual live workouts. Legacy scalar fixtures remain diagnostic. */
+  cycle?: CycleConfig;
 }
 
 function repThresholds(amp: number): RepProfile {
@@ -33,6 +36,14 @@ function repThresholds(amp: number): RepProfile {
   };
 }
 
+const pose = (excursion: number, minMs = 400, maxMs = 12000): CycleConfig => ({
+  kind: 'pose',
+  excursion,
+  minMs,
+  maxMs,
+  returnTolerance: Math.min(12, excursion * 0.38),
+});
+
 /**
  * MVP detection profiles. These are honest starting points tuned against synthetic fixtures;
  * real-device recordings (Phase 7) will refine thresholds. Plank is duration-based (no rep profile
@@ -41,6 +52,7 @@ function repThresholds(amp: number): RepProfile {
 export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   pushup: {
     id: 'pushup',
+    cycle: pose(32, 500),
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'z',
@@ -52,6 +64,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   squat: {
     id: 'squat',
+    cycle: pose(35, 500),
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'z',
@@ -63,6 +76,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   situp: {
     id: 'situp',
+    cycle: pose(32, 500),
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'x',
@@ -74,6 +88,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'jumping-jack': {
     id: 'jumping-jack',
+    cycle: pose(65, 380, 5000),
     type: 'cyclic',
     sensor: 'accelerometer',
     axis: 'y',
@@ -99,6 +114,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   // (Phase 2) will refine them. Tap-to-count works meanwhile, so these are never a dead end. ──
   crunch: {
     id: 'crunch',
+    cycle: pose(15, 450),
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'x',
@@ -110,6 +126,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'leg-raises': {
     id: 'leg-raises',
+    cycle: pose(30, 500),
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'z',
@@ -121,9 +138,10 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'russian-twist': {
     id: 'russian-twist',
+    cycle: { ...pose(25, 400), kind: 'yaw' },
     type: 'repetition',
-    sensor: 'accelerometer',
-    axis: 'y',
+    sensor: 'orientation',
+    axis: 'z',
     baseline: 0,
     direction: 1,
     expectedAmplitude: 3.5,
@@ -132,6 +150,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'leg-flutters': {
     id: 'leg-flutters',
+    cycle: pose(14, 210, 3500),
     type: 'cyclic',
     sensor: 'accelerometer',
     axis: 'z',
@@ -143,6 +162,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'high-knees': {
     id: 'high-knees',
+    cycle: pose(28, 230, 4000),
     type: 'cyclic',
     sensor: 'accelerometer',
     axis: 'y',
@@ -154,6 +174,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'mountain-climbers': {
     id: 'mountain-climbers',
+    cycle: pose(30, 230, 4000),
     type: 'cyclic',
     sensor: 'accelerometer',
     axis: 'y',
@@ -165,6 +186,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   burpee: {
     id: 'burpee',
+    cycle: { ...pose(65, 1000, 20000), kind: 'burpee' },
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'z',
@@ -176,6 +198,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'pull-up': {
     id: 'pull-up',
+    cycle: pose(35, 600),
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'z',
@@ -187,6 +210,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'jump-squat': {
     id: 'jump-squat',
+    cycle: { ...pose(32, 500, 10000), kind: 'jump-squat' },
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'z',
@@ -198,6 +222,13 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'calf-raises': {
     id: 'calf-raises',
+    cycle: {
+      kind: 'translation',
+      excursion: 0.025,
+      minMs: 500,
+      maxMs: 8000,
+      returnTolerance: 0.02,
+    },
     type: 'repetition',
     sensor: 'accelerometer',
     axis: 'z',
@@ -220,6 +251,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'standing-knee-raises': {
     id: 'standing-knee-raises',
+    cycle: pose(25, 250, 7000),
     type: 'cyclic',
     sensor: 'accelerometer',
     axis: 'z',
@@ -231,6 +263,7 @@ export const DETECTION_PROFILES: Record<string, DetectionProfile> = {
   },
   'jump-rope': {
     id: 'jump-rope',
+    cycle: { kind: 'jump', excursion: 0, minMs: 100, maxMs: 1200, returnTolerance: 0 },
     type: 'cyclic',
     sensor: 'accelerometer',
     axis: 'z',

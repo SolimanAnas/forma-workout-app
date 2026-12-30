@@ -1,4 +1,5 @@
-// Builds two WebP sets in public/exercises/ from the source PNGs in img/exercises/:
+// Archives legacy mascot WebP sets in img/legacy-webp/ from the original source PNGs.
+// Current user-approved exercise illustrations in public/exercises/ are never overwritten.
 //   <id>.webp        — small square icon (buttons/list). Prefers <base>-icon.png, else <base>.png.
 //   <id>-poster.webp — large detailed poster (exercise detail page). Prefers <base>-detailed.png,
 //                      else <base>.png, else <base>-icon.png.
@@ -8,7 +9,7 @@ import { mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SRC = 'img/exercises';
-const OUT = 'public/exercises';
+const OUT = 'img/legacy-webp';
 const ICON_SIZE = 400;
 const POSTER_MAX = 720;
 

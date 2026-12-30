@@ -10,7 +10,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { analyzeReps } from '../src/services/detection';
-import { getDetectionProfile, type DetectionProfile } from '../src/domain/exercise/detection-profiles';
+import {
+  getDetectionProfile,
+  type DetectionProfile,
+} from '../src/domain/exercise/detection-profiles';
 import type { SensorRecording } from '../src/sensors/replay/recording';
 
 interface Args {
@@ -55,8 +58,23 @@ function run(): void {
     process.exit(1);
   }
 
+  if (base?.cycle) {
+    const result = analyzeReps(base, samples);
+    console.log(
+      `Complete-cycle profile ${exerciseId}: ${result.validCount} detected vs ${args.reps} recorded reps.`,
+    );
+    console.log(
+      'Legacy scalar threshold tuning does not apply. Validate full cycles and partial cycles against multiple real recordings before adjusting cycle thresholds.',
+    );
+    return;
+  }
+
   // Per-axis baseline (mean) + observed peak deviation, to seed amplitude candidates.
-  const stats: Record<Axis, { baseline: number; peak: number }> = { x: baseStat('x'), y: baseStat('y'), z: baseStat('z') };
+  const stats: Record<Axis, { baseline: number; peak: number }> = {
+    x: baseStat('x'),
+    y: baseStat('y'),
+    z: baseStat('z'),
+  };
   function baseStat(axis: Axis): { baseline: number; peak: number } {
     const vals = samples.map((s) => s[axis] ?? 0);
     const baseline = mean(vals);
@@ -69,7 +87,8 @@ function run(): void {
   const MAX_DUR = [1500, 3000, 5000];
   const COOLDOWN = [120, 200, 300, 450];
 
-  let best: { profile: DetectionProfile; count: number; err: number; attempts: number } | null = null;
+  let best: { profile: DetectionProfile; count: number; err: number; attempts: number } | null =
+    null;
 
   for (const axis of AXES) {
     const { baseline, peak } = stats[axis];
@@ -113,7 +132,9 @@ function run(): void {
   }
 
   const p = best.profile;
-  console.log(`\nExercise: ${exerciseId}   true reps: ${args.reps}   detected: ${best.count}   (attempts ${best.attempts})`);
+  console.log(
+    `\nExercise: ${exerciseId}   true reps: ${args.reps}   detected: ${best.count}   (attempts ${best.attempts})`,
+  );
   console.log(best.count === args.reps ? '✓ exact match' : `Δ ${best.count - args.reps} reps`);
   console.log('\nSuggested profile (paste into src/domain/exercise/detection-profiles.ts):\n');
   console.log(`  '${exerciseId}': {
