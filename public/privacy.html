@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#10181b" />
+    <title>Forma — Privacy</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+          max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+        background: #f6f5ee;
+        color: #10181b;
+      }
+      main {
+        max-width: 680px;
+        margin: auto;
+      }
+      h1 {
+        line-height: 1.1;
+      }
+      h2 {
+        margin-top: 1.5em;
+      }
+      a {
+        color: #216746;
+      }
+      a:focus-visible {
+        outline: 3px solid #216746;
+        outline-offset: 3px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #10181b;
+          color: #f3f5f7;
+        }
+        a {
+          color: #a1efca;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="./#/settings">← Forma settings</a>
+      <h1>Privacy</h1>
+      <p>
+        Forma is an offline-first workout companion maintained by Soliman Anas. Updated 31 December
+        2026.
+      </p>
+      <h2>Your workouts and preferences</h2>
+      <p>
+        Workout history, preferences, progress, planned sessions and optional tuning recordings are
+        stored in your browser on this device. Forma does not require an account or upload your
+        workout history to a Forma server.
+      </p>
+      <h2>Permissions</h2>
+      <p>
+        Motion sensors estimate movements when enabled. Optional developer diagnostics can access
+        supported sensors, including location or camera only if you choose to enable the related
+        feature and grant permission. Timed holds are manual, not posture measurements. You can deny
+        permissions in your browser or device settings.
+      </p>
+      <h2>Services outside Forma</h2>
+      <p>
+        The hosted web version uses GitHub Pages; its hosting provider may process normal connection
+        information. If enabled, spoken coaching uses your device's speech engine, whose own
+        services may use the network. Calendar export creates a file on your device or opens Google
+        Calendar with event details you chose to export. External sites have their own privacy
+        policies.
+      </p>
+      <h2>Deleting data</h2>
+      <p>
+        Clear this site's stored data through your browser settings to remove local workout history
+        and preferences. This may also remove the offline cache and other data stored for the same
+        origin; export important data first where available.
+      </p>
+      <h2>Questions</h2>
+      <p>
+        <a href="https://github.com/SolimanAnas/forma-workout-app"
+          >Forma project and developer contact</a
+        >.
+      </p>
+    </main>
+  </body>
+</html>

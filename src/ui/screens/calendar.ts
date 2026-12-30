@@ -13,7 +13,20 @@ import { cardHead } from '../format';
 import { el, screen } from '../dom';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 const QUICK: { label: string; kind: string }[] = [
   { label: 'Push', kind: 'gym' },
   { label: 'Pull', kind: 'gym' },
@@ -26,7 +39,8 @@ const QUICK: { label: string; kind: string }[] = [
 ];
 
 const pad = (n: number): string => String(n).padStart(2, '0');
-const isoLocal = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isoLocal = (d: Date): string =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   const view = screen('Calendar', 'Plan your training week and sync it to your calendar app.');
@@ -40,8 +54,10 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   let selected = isoLocal(today);
   let addingKind = 'custom';
   let focusSelectedCell = false;
+  let paintSeq = 0;
 
   const paint = async (): Promise<void> => {
+    const seq = ++paintSeq;
     const first = new Date(year, month, 1);
     const gridStart = new Date(year, month, 1 - first.getDay());
     const gridEnd = new Date(gridStart);
@@ -51,8 +67,13 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
       eventsForDate(selected),
     ]);
 
+    if (seq !== paintSeq) return;
     root.replaceChildren(
-      el('div', { class: 'card cal-month' }, [monthHeader(), weekdayRow(), monthGrid(gridStart, eventsMap)]),
+      el('div', { class: 'card cal-month' }, [
+        monthHeader(),
+        weekdayRow(),
+        monthGrid(gridStart, eventsMap),
+      ]),
       dayPanel(dayEvents),
       syncBar(),
     );
@@ -66,16 +87,27 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   function monthHeader(): HTMLElement {
     const prev = navBtn('chevronLeft', 'Previous month', () => {
       month--;
-      if (month < 0) { month = 11; year--; }
+      if (month < 0) {
+        month = 11;
+        year--;
+      }
       void paint();
     });
     const next = navBtn('chevronRight', 'Next month', () => {
       month++;
-      if (month > 11) { month = 0; year++; }
+      if (month > 11) {
+        month = 0;
+        year++;
+      }
       void paint();
     });
-    const isCurrent = year === today.getFullYear() && month === today.getMonth() && selected === isoLocal(new Date());
-    const todayBtn = el('button', { class: 'cal-today', type: 'button' }, ['Today']) as HTMLButtonElement;
+    const isCurrent =
+      year === today.getFullYear() &&
+      month === today.getMonth() &&
+      selected === isoLocal(new Date());
+    const todayBtn = el('button', { class: 'cal-today', type: 'button' }, [
+      'Today',
+    ]) as HTMLButtonElement;
     todayBtn.disabled = isCurrent;
     todayBtn.addEventListener('click', () => {
       const t = new Date();
@@ -101,7 +133,11 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   }
 
   function monthGrid(gridStart: Date, map: Map<string, CalendarEvent[]>): HTMLElement {
-    const grid = el('div', { class: 'cal-grid', role: 'group', 'aria-label': `${MONTHS[month]} ${year}` });
+    const grid = el('div', {
+      class: 'cal-grid',
+      role: 'group',
+      'aria-label': `${MONTHS[month]} ${year}`,
+    });
     const todayStr = isoLocal(new Date());
     for (let i = 0; i < 42; i++) {
       const d = new Date(gridStart);
@@ -109,20 +145,35 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
       const ds = isoLocal(d);
       const inMonth = d.getMonth() === month;
       const events = map.get(ds) ?? [];
-      const fullDate = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-      const cell = el('button', {
-        class: `cal-cell${inMonth ? '' : ' is-out'}${ds === selected ? ' is-selected' : ''}${ds === todayStr ? ' is-today' : ''}`,
-        type: 'button',
-        'aria-pressed': String(ds === selected),
-        'aria-label': `${fullDate}${ds === todayStr ? ', today' : ''}${events.length ? `, ${events.length} planned` : ''}`,
-      }, [
-        el('span', { class: 'cal-num' }, [String(d.getDate())]),
-        el('span', { class: 'cal-dots' }, events.slice(0, 3).map((e) => el('span', { class: `cal-dot cal-dot--${e.kind}` }))),
-      ]);
+      const fullDate = d.toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+      });
+      const cell = el(
+        'button',
+        {
+          class: `cal-cell${inMonth ? '' : ' is-out'}${ds === selected ? ' is-selected' : ''}${ds === todayStr ? ' is-today' : ''}`,
+          type: 'button',
+          'aria-pressed': String(ds === selected),
+          'aria-label': `${fullDate}${ds === todayStr ? ', today' : ''}${events.length ? `, ${events.length} planned` : ''}`,
+        },
+        [
+          el('span', { class: 'cal-num' }, [String(d.getDate())]),
+          el(
+            'span',
+            { class: 'cal-dots' },
+            events.slice(0, 3).map((e) => el('span', { class: `cal-dot cal-dot--${e.kind}` })),
+          ),
+        ],
+      );
       if (ds === todayStr) cell.setAttribute('aria-current', 'date');
       cell.addEventListener('click', () => {
         selected = ds;
-        if (!inMonth) { year = d.getFullYear(); month = d.getMonth(); }
+        if (!inMonth) {
+          year = d.getFullYear();
+          month = d.getMonth();
+        }
         void paint();
       });
       // Arrow-key navigation between days.
@@ -146,13 +197,21 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   // ── Day panel ──
   function dayPanel(events: CalendarEvent[]): HTMLElement {
     const d = new Date(`${selected}T00:00:00`);
-    const heading = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    const heading = d.toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+    });
     const panel = el('section', { class: 'card cal-day', 'aria-label': heading }, [
       cardHead(heading, events.length ? `${events.length} planned` : undefined),
     ]);
 
     if (events.length === 0) {
-      panel.append(el('p', { class: 'exercise-item__meta cal-day__empty' }, ['Nothing planned. Pick a workout below to add it.']));
+      panel.append(
+        el('p', { class: 'exercise-item__meta cal-day__empty' }, [
+          'Nothing planned. Pick a workout below to add it.',
+        ]),
+      );
     } else {
       const list = el('ul', { class: 'cal-events' });
       for (const e of events) list.append(eventRow(e));
@@ -163,15 +222,28 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   }
 
   function eventRow(e: CalendarEvent): HTMLElement {
-    const gcal = el('a', {
-      class: 'cal-ev__act',
-      href: googleCalendarUrl(e),
-      target: '_blank',
-      rel: 'noopener noreferrer',
-      'aria-label': `Add ${e.title} to Google Calendar`,
-      title: 'Add to Google Calendar',
-    }, [icon('calendarPlus', 18)]);
-    const del = el('button', { class: 'cal-ev__act cal-ev__act--danger', type: 'button', 'aria-label': `Delete ${e.title}`, title: 'Delete' }, [icon('trash', 18)]);
+    const gcal = el(
+      'a',
+      {
+        class: 'cal-ev__act',
+        href: googleCalendarUrl(e),
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        'aria-label': `Add ${e.title} to Google Calendar`,
+        title: 'Add to Google Calendar',
+      },
+      [icon('calendarPlus', 18)],
+    );
+    const del = el(
+      'button',
+      {
+        class: 'cal-ev__act cal-ev__act--danger',
+        type: 'button',
+        'aria-label': `Delete ${e.title}`,
+        title: 'Delete',
+      },
+      [icon('trash', 18)],
+    );
     del.addEventListener('click', async () => {
       await deleteCalendarEvent(e.id);
       await paint();
@@ -179,7 +251,13 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
         action: {
           label: 'Undo',
           onClick: () => {
-            void addCalendarEvent({ date: e.date, time: e.time, title: e.title, kind: e.kind, notes: e.notes }).then(paint);
+            void addCalendarEvent({
+              date: e.date,
+              time: e.time,
+              title: e.title,
+              kind: e.kind,
+              notes: e.notes,
+            }).then(paint);
           },
         },
       });
@@ -196,14 +274,32 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   }
 
   function addForm(): HTMLElement {
-    const title = el('input', { type: 'text', class: 'input', placeholder: 'Workout name', 'aria-label': 'Workout name', enterkeyhint: 'done' }) as HTMLInputElement;
-    const time = el('input', { type: 'time', class: 'input', 'aria-label': 'Time (optional)' }) as HTMLInputElement;
-    const notes = el('input', { type: 'text', class: 'input', placeholder: 'Notes (optional)', 'aria-label': 'Notes (optional)', enterkeyhint: 'done' }) as HTMLInputElement;
+    const title = el('input', {
+      type: 'text',
+      class: 'input',
+      placeholder: 'Workout name',
+      'aria-label': 'Workout name',
+      enterkeyhint: 'done',
+    }) as HTMLInputElement;
+    const time = el('input', {
+      type: 'time',
+      class: 'input',
+      'aria-label': 'Time (optional)',
+    }) as HTMLInputElement;
+    const notes = el('input', {
+      type: 'text',
+      class: 'input',
+      placeholder: 'Notes (optional)',
+      'aria-label': 'Notes (optional)',
+      enterkeyhint: 'done',
+    }) as HTMLInputElement;
 
     const chips = el('div', { class: 'cal-chips', role: 'group', 'aria-label': 'Quick pick' });
     const chipButtons: HTMLButtonElement[] = [];
     for (const q of QUICK) {
-      const chip = el('button', { class: 'filter-chip', type: 'button', 'aria-pressed': 'false' }, [q.label]) as HTMLButtonElement;
+      const chip = el('button', { class: 'filter-chip', type: 'button', 'aria-pressed': 'false' }, [
+        q.label,
+      ]) as HTMLButtonElement;
       chip.addEventListener('click', () => {
         title.value = q.label === 'Rest' ? 'Rest day' : `${q.label} workout`;
         addingKind = q.kind;
@@ -218,7 +314,10 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
       for (const c of chipButtons) c.setAttribute('aria-pressed', 'false');
     });
 
-    const save = el('button', { class: 'btn btn--primary', type: 'submit' }, [icon('plus', 18), el('span', {}, ['Add to day'])]);
+    const save = el('button', { class: 'btn btn--primary', type: 'submit' }, [
+      icon('plus', 18),
+      el('span', {}, ['Add to day']),
+    ]);
     const form = el('form', { class: 'cal-add' }, [
       el('p', { class: 'cal-add__label' }, ['Add a workout']),
       chips,
@@ -228,6 +327,7 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
     ]);
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if ((save as HTMLButtonElement).disabled) return;
       const t = title.value.trim();
       if (!t) {
         title.focus();
@@ -235,17 +335,32 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
         toast('Give the workout a name, or pick one above.');
         return;
       }
-      await addCalendarEvent({ date: selected, time: time.value || undefined, title: t, kind: addingKind, notes: notes.value.trim() || undefined });
-      addingKind = 'custom';
-      await paint();
-      toast(`Added ${t}`);
+      (save as HTMLButtonElement).disabled = true;
+      try {
+        await addCalendarEvent({
+          date: selected,
+          time: time.value || undefined,
+          title: t,
+          kind: addingKind,
+          notes: notes.value.trim() || undefined,
+        });
+        addingKind = 'custom';
+        await paint();
+        toast(`Added ${t}`);
+      } catch {
+        (save as HTMLButtonElement).disabled = false;
+        toast('Could not add the workout. Check device storage and try again.');
+      }
     });
     return form;
   }
 
   // ── Sync bar ──
   function syncBar(): HTMLElement {
-    const exportBtn = el('button', { class: 'btn btn--block', type: 'button' }, [icon('download', 18), el('span', {}, ['Export all as .ics'])]);
+    const exportBtn = el('button', { class: 'btn btn--block', type: 'button' }, [
+      icon('download', 18),
+      el('span', {}, ['Export all as .ics']),
+    ]);
     exportBtn.addEventListener('click', async () => {
       const all = await listCalendarEvents();
       if (all.length === 0) {
@@ -267,8 +382,14 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   await paint();
 }
 
-function navBtn(iconName: 'chevronLeft' | 'chevronRight', label: string, onClick: () => void): HTMLElement {
-  const b = el('button', { class: 'icon-btn', type: 'button', 'aria-label': label }, [icon(iconName, 20)]);
+function navBtn(
+  iconName: 'chevronLeft' | 'chevronRight',
+  label: string,
+  onClick: () => void,
+): HTMLElement {
+  const b = el('button', { class: 'icon-btn', type: 'button', 'aria-label': label }, [
+    icon(iconName, 20),
+  ]);
   b.addEventListener('click', onClick);
   return b;
 }

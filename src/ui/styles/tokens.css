@@ -1,4 +1,4 @@
-/* Design tokens — athletic, energetic, dark-first (spec §19). Electric-lime accent on charcoal,
+/* Design tokens — athletic, energetic, dark-first (spec §19). Mint-jade accent on deep charcoal,
    with a warm "mane" amber (from the lion mascot) reserved for streaks, records and achievements. */
 
 /* Archivo (SIL OFL 1.1, see ../fonts/ARCHIVO-OFL.txt) — one variable family with a width axis:
@@ -10,31 +10,33 @@
   font-display: swap;
   font-weight: 100 900;
   font-stretch: 62% 125%;
-  src: url('../fonts/archivo-latin-wdth-normal.woff2') format('woff2-variations'),
+  src:
+    url('../fonts/archivo-latin-wdth-normal.woff2') format('woff2-variations'),
     url('../fonts/archivo-latin-wdth-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
   color-scheme: dark;
 
   /* dark defaults */
-  --color-bg: #0b0c0f;
-  --color-surface: #14161b;
-  --color-surface-2: #1b1e25;
-  --color-elevated: #23272f;
-  --color-border: #272b34;
-  --color-border-strong: #353a46;
+  --color-bg: #10181b;
+  --color-surface: #182226;
+  --color-surface-2: #202d31;
+  --color-elevated: #2a393c;
+  --color-border: #2b393c;
+  --color-border-strong: #405156;
   --color-text: #f3f5f7;
   --color-muted: #9aa0ac;
-  --color-faint: #7a808c; /* ≥ 4.5:1 on surface */
+  --color-faint: #9298a3; /* ≥ 4.5:1 on surface */
 
-  --color-accent: #d0f24a; /* electric lime */
-  --color-accent-strong: #bce02c;
-  --color-on-accent: #10140a; /* dark ink on lime */
-  --color-accent-text: #cdef4e; /* lime used as text on dark */
-  --color-accent-soft: rgba(208, 242, 74, 0.12);
+  --color-accent: #85e5b5; /* clear mint */
+  --color-accent-strong: #65d8a0;
+  --color-on-accent: #09251b; /* dark ink on mint */
+  --color-accent-text: #a1efca; /* mint used as text on dark */
+  --color-accent-soft: rgba(133, 229, 181, 0.13);
 
   --color-amber: #ffb547; /* lion mane — streaks, PRs, achievements */
   --color-amber-text: #ffc266;
@@ -45,9 +47,9 @@
   --color-danger: #ff6b66;
   --color-danger-soft: rgba(255, 107, 102, 0.12);
 
-  --grad-accent: linear-gradient(135deg, #d7f75a 0%, #a9dd1f 100%);
+  --grad-accent: linear-gradient(135deg, #a5f2cf 0%, #62d6a0 100%);
   --grad-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0));
-  --glow-accent: 0 0 0 1px rgba(208, 242, 74, 0.4), 0 8px 28px rgba(176, 224, 44, 0.22);
+  --glow-accent: 0 0 0 1px rgba(133, 229, 181, 0.34), 0 8px 28px rgba(70, 187, 133, 0.17);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.4);
@@ -66,7 +68,8 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
 
-  --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-sans:
+    'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-display: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'Roboto Mono', Menlo, Consolas, monospace;
   --stretch-display: 72%; /* condensed scoreboard width */
@@ -84,7 +87,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --color-bg: #f5f6f1;
+    --color-bg: #f6f5ee;
     --color-surface: #ffffff;
     --color-surface-2: #eef0e9;
     --color-elevated: #ffffff;
@@ -92,22 +95,22 @@
     --color-border-strong: #cfd2c6;
     --color-text: #14161a;
     --color-muted: #5a606c;
-    --color-faint: #6f7581;
-    --color-accent: #a6d411;
-    --color-accent-strong: #8fbb08;
-    --color-on-accent: #0e1206;
-    --color-accent-text: #557108;
-    --color-accent-soft: rgba(140, 187, 8, 0.14);
+    --color-faint: #646c74;
+    --color-accent: #72d4a4;
+    --color-accent-strong: #51bb87;
+    --color-on-accent: #09251b;
+    --color-accent-text: #216746;
+    --color-accent-soft: rgba(48, 158, 104, 0.12);
     --color-amber: #f0a020;
     --color-amber-text: #9a5b00;
     --color-amber-soft: rgba(240, 160, 32, 0.14);
-    --color-success: #1f9d55;
-    --color-warning: #b7791f;
+    --color-success: #197344;
+    --color-warning: #875900;
     --color-danger: #d93a35;
     --color-danger-soft: rgba(217, 58, 53, 0.1);
-    --grad-accent: linear-gradient(135deg, #bfe63a 0%, #97c40a 100%);
+    --grad-accent: linear-gradient(135deg, #a2e6c6 0%, #66c995 100%);
     --grad-surface: linear-gradient(180deg, rgba(0, 0, 0, 0.015), rgba(0, 0, 0, 0));
-    --glow-accent: 0 0 0 1px rgba(140, 187, 8, 0.4), 0 8px 24px rgba(140, 187, 8, 0.2);
+    --glow-accent: 0 0 0 1px rgba(65, 150, 108, 0.28), 0 8px 24px rgba(65, 150, 108, 0.14);
     --shadow-sm: 0 1px 2px rgba(20, 22, 26, 0.06);
     --shadow-md: 0 8px 22px rgba(20, 22, 26, 0.1);
     --shadow-lg: 0 18px 44px rgba(20, 22, 26, 0.14);
@@ -116,7 +119,7 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-bg: #f5f6f1;
+  --color-bg: #f6f5ee;
   --color-surface: #ffffff;
   --color-surface-2: #eef0e9;
   --color-elevated: #ffffff;
@@ -124,22 +127,22 @@
   --color-border-strong: #cfd2c6;
   --color-text: #14161a;
   --color-muted: #5a606c;
-  --color-faint: #6f7581;
-  --color-accent: #a6d411;
-  --color-accent-strong: #8fbb08;
-  --color-on-accent: #0e1206;
-  --color-accent-text: #557108;
-  --color-accent-soft: rgba(140, 187, 8, 0.14);
+  --color-faint: #646c74;
+  --color-accent: #72d4a4;
+  --color-accent-strong: #51bb87;
+  --color-on-accent: #09251b;
+  --color-accent-text: #216746;
+  --color-accent-soft: rgba(48, 158, 104, 0.12);
   --color-amber: #f0a020;
   --color-amber-text: #9a5b00;
   --color-amber-soft: rgba(240, 160, 32, 0.14);
-  --color-success: #1f9d55;
-  --color-warning: #b7791f;
+  --color-success: #197344;
+  --color-warning: #875900;
   --color-danger: #d93a35;
   --color-danger-soft: rgba(217, 58, 53, 0.1);
-  --grad-accent: linear-gradient(135deg, #bfe63a 0%, #97c40a 100%);
+  --grad-accent: linear-gradient(135deg, #a2e6c6 0%, #66c995 100%);
   --grad-surface: linear-gradient(180deg, rgba(0, 0, 0, 0.015), rgba(0, 0, 0, 0));
-  --glow-accent: 0 0 0 1px rgba(140, 187, 8, 0.4), 0 8px 24px rgba(140, 187, 8, 0.2);
+  --glow-accent: 0 0 0 1px rgba(65, 150, 108, 0.28), 0 8px 24px rgba(65, 150, 108, 0.14);
   --shadow-sm: 0 1px 2px rgba(20, 22, 26, 0.06);
   --shadow-md: 0 8px 22px rgba(20, 22, 26, 0.1);
   --shadow-lg: 0 18px 44px rgba(20, 22, 26, 0.14);

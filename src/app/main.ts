@@ -8,6 +8,7 @@ import { setState } from './state';
 import { setupPWA } from './pwa';
 import { applyTheme } from '../ui/theme';
 import { getAllSettings } from '../data/settings';
+import { renderProgress } from '../ui/screens/progress';
 import { renderHome } from '../ui/screens/home';
 import { renderWorkout } from '../ui/screens/workout';
 import { renderProfile } from '../ui/screens/profile';
@@ -24,7 +25,7 @@ async function bootstrap(): Promise<void> {
   // Apply persisted preferences before first paint where possible.
   const settings = await getAllSettings();
   applyTheme(settings.theme);
-  setState({ devMode: settings.devMode });
+  setState({ devMode: settings.devMode, sensorCounting: settings.sensorCounting });
 
   // Hydrate persisted gym slot selections (best-effort).
   await initGymSelections().catch(() => {});
@@ -33,6 +34,7 @@ async function bootstrap(): Promise<void> {
 
   const router = new Router(outlet, 'home')
     .add({ path: 'home', title: 'Today', render: renderHome })
+    .add({ path: 'progress', title: 'Progress', render: renderProgress })
     .add({ path: 'workout', title: 'Workout', render: renderWorkout })
     .add({ path: 'exercise', title: 'Exercise', render: renderExercise })
     .add({ path: 'gym', title: 'Gym', render: renderGym })
@@ -47,4 +49,21 @@ async function bootstrap(): Promise<void> {
   setupPWA();
 }
 
-void bootstrap();
+void bootstrap().catch(() => {
+  const root = document.querySelector('#app');
+  if (!root) return;
+  const error = document.createElement('main');
+  error.className = 'app-main';
+  const title = document.createElement('h1');
+  title.className = 'screen__title';
+  title.textContent = 'Forma could not start';
+  const detail = document.createElement('p');
+  detail.textContent =
+    'Check that your browser allows local storage. Reload after checking; your data has not been cleared.';
+  const retry = document.createElement('button');
+  retry.className = 'btn btn--primary';
+  retry.textContent = 'Retry';
+  retry.addEventListener('click', () => location.reload());
+  error.append(title, detail, retry);
+  root.replaceChildren(error);
+});

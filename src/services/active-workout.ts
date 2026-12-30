@@ -17,6 +17,9 @@ export class ActiveWorkout {
   private unsubscribe: (() => void) | null = null;
   private rafId = 0;
   private started = false;
+  private stopped = false;
+  private sensorStarted = false;
+  private sensorEnabled = false;
   private samples = 0;
   private readonly updateListeners = new Set<SnapshotListener>();
   private readonly finishListeners = new Set<() => void>();
@@ -34,17 +37,25 @@ export class ActiveWorkout {
     this.finishListeners.add(fn);
   }
 
-  async start(): Promise<void> {
-    if (this.started) return;
+  async start(useSensor = true): Promise<void> {
+    if (this.started || this.stopped) return;
     this.started = true;
     this.engine.start(this.now());
+    this.loop(); // Timer/manual controls must work even while hardware is starting.
 
     const profile = getDetectionProfile(this.exerciseId);
-    if (profile) {
+    if (!this.stopped && profile && useSensor) {
+      this.sensorEnabled = true;
       this.detector = new RepDetector(profile);
       try {
         await this.manager.start(profile.sensor);
+        if (this.stopped || !this.sensorEnabled) {
+          this.manager.stop(profile.sensor);
+          return;
+        }
+        this.sensorStarted = true;
         this.unsubscribe = this.manager.subscribe(profile.sensor, (sample) => {
+          if (!this.sensorEnabled || this.stopped) return;
           this.samples++;
           const rep = this.detector?.push(sample);
           if (rep?.valid) this.engine.registerRep(this.now());
@@ -53,7 +64,6 @@ export class ActiveWorkout {
         // Sensor unavailable (e.g. desktop) — the workout still runs; use manual/simulated reps.
       }
     }
-    this.loop();
   }
 
   /** Number of sensor samples received so far — used to detect a dead sensor feed. */
@@ -63,11 +73,12 @@ export class ActiveWorkout {
 
   /** Manual rep — used on devices without motion sensors and in tests. */
   simulateRep(): void {
-    if (this.started && !this.engine.finished) this.engine.registerRep(this.now());
+    if (this.started && !this.stopped && !this.engine.finished) this.engine.registerRep(this.now());
   }
 
   /** End early. Every mode engine supports this; reps counted so far are kept. */
   finish(): void {
+    if (!this.started || this.stopped) return;
     (this.engine as { finish?: (now: number) => void }).finish?.(this.now());
   }
 
@@ -92,15 +103,24 @@ export class ActiveWorkout {
     return this.engine.result();
   }
 
-  stop(): void {
-    cancelAnimationFrame(this.rafId);
+  /** Explicit manual fallback: never count the same movement from two input sources. */
+  disableSensor(): void {
+    this.sensorEnabled = false;
     this.unsubscribe?.();
     this.unsubscribe = null;
     const profile = getDetectionProfile(this.exerciseId);
-    if (profile) this.manager.stop(profile.sensor);
+    if (profile && this.sensorStarted) this.manager.stop(profile.sensor);
+    this.sensorStarted = false;
+  }
+
+  stop(): void {
+    this.stopped = true;
+    cancelAnimationFrame(this.rafId);
+    this.disableSensor();
   }
 
   private loop = (): void => {
+    if (this.stopped) return;
     const now = this.now();
     this.engine.tick(now);
     const snapshot = this.engine.snapshot(now);

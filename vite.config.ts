@@ -19,10 +19,13 @@ export default defineConfig({
         globIgnores: ['**/exercises/*-poster.webp'],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.includes('/exercises/') && url.pathname.endsWith('-poster.webp'),
+            urlPattern: ({ url }) =>
+              url.origin === self.location.origin &&
+              url.pathname.startsWith('/forma-workout-app/exercises/') &&
+              url.pathname.endsWith('-poster.webp'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'exercise-posters',
+              cacheName: 'forma-exercise-posters-v1',
               expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 60 },
             },
           },
@@ -33,8 +36,8 @@ export default defineConfig({
         name: 'Forma',
         short_name: 'Forma',
         description: 'Sensor-powered fitness PWA — automatic rep counting and coaching.',
-        theme_color: '#0b0b0f',
-        background_color: '#0b0b0f',
+        theme_color: '#10181b',
+        background_color: '#10181b',
         display: 'standalone',
         start_url: '.',
         icons: [

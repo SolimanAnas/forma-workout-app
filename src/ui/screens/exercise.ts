@@ -1,3 +1,4 @@
+import { getState } from '../../app/state';
 import { getExerciseById } from '../../domain/exercise/definitions';
 import { getDetectionProfile } from '../../domain/exercise/detection-profiles';
 import { getHowto } from '../../domain/exercise/howto';
@@ -14,13 +15,28 @@ import { el } from '../dom';
 const MOTION_SENSORS = new Set(['accelerometer', 'gyroscope', 'orientation']);
 
 const STARTABLE: { mode: WorkoutMode; label: string; hint: string }[] = [
-  { mode: 'free', label: 'Free', hint: 'Go at your own pace. Set a target to finish automatically, or leave it open.' },
-  { mode: 'sets', label: 'Sets', hint: 'Fixed sets with a rest timer between them. Forma moves you to the next set.' },
+  {
+    mode: 'free',
+    label: 'Free',
+    hint: 'Go at your own pace. Set a target to finish automatically, or leave it open.',
+  },
+  {
+    mode: 'sets',
+    label: 'Sets',
+    hint: 'Fixed sets with a rest timer between them. Forma moves you to the next set.',
+  },
   { mode: 'amrap', label: 'Max', hint: 'As many reps as you can before the clock runs out.' },
 ];
 
 // Last-used setup, remembered while the app is open.
-const lastSetup = { mode: 'free' as WorkoutMode, target: 20, sets: 3, reps: 12, rest: 60, minutes: 5 };
+const lastSetup = {
+  mode: 'free' as WorkoutMode,
+  target: 20,
+  sets: 3,
+  reps: 12,
+  rest: 60,
+  minutes: 5,
+};
 
 /** Exercise detail + setup page. Opened from the Workout library via `#/exercise/<id>`. */
 export function renderExercise(outlet: HTMLElement, id?: string): void {
@@ -30,6 +46,7 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
     return;
   }
 
+  const isHold = exercise.type === 'duration';
   const view = el('section', { class: 'screen ex-detail', 'aria-label': exercise.name });
 
   view.append(backLink('#/workout', 'Workout'));
@@ -69,14 +86,23 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
   view.append(el('figure', { class: 'ex-poster-wrap' }, [poster]));
 
   // Setup: mode + params.
-  let selectedMode: WorkoutMode = lastSetup.mode;
+  const hash = window.location.hash;
+  const requestedTarget =
+    hash.split('?')[0] === `#/exercise/${exercise.id}`
+      ? Number(new URLSearchParams(hash.split('?')[1] ?? '').get('target'))
+      : 0;
+  const challengeTarget =
+    Number.isInteger(requestedTarget) && requestedTarget > 0 ? requestedTarget : 0;
+  let selectedMode: WorkoutMode = challengeTarget || isHold ? 'free' : lastSetup.mode;
   const card = el('div', { class: 'card setup-card' }, [cardHead('Set up')]);
 
   const segmented = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Workout mode' });
   const modeHint = el('p', { class: 'setup-card__hint' });
   const modeButtons: HTMLButtonElement[] = [];
   for (const m of STARTABLE) {
-    const btn = el('button', { class: 'segmented__btn', type: 'button' }, [m.label]) as HTMLButtonElement;
+    const btn = el('button', { class: 'segmented__btn', type: 'button' }, [
+      m.label,
+    ]) as HTMLButtonElement;
     btn.dataset.mode = m.mode;
     btn.addEventListener('click', () => {
       selectedMode = m.mode;
@@ -85,21 +111,50 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
     modeButtons.push(btn);
     segmented.append(btn);
   }
-  card.append(segmented, modeHint);
+  if (!isHold) card.append(segmented, modeHint);
 
-  const targetReps = stepper('Target reps', lastSetup.target, { min: 0, max: 500, step: 5, zeroLabel: 'No target' });
+  const targetReps = stepper('Target reps', challengeTarget || lastSetup.target, {
+    min: 0,
+    max: 500,
+    step: 5,
+    zeroLabel: 'No target',
+  });
   const setsCount = stepper('Sets', lastSetup.sets, { min: 1, max: 20, step: 1 });
   const setsReps = stepper('Reps per set', lastSetup.reps, { min: 1, max: 200, step: 1 });
-  const restSec = stepper('Rest between sets', lastSetup.rest, { min: 0, max: 600, step: 15, unit: 's' });
-  const amrapMin = stepper('Time limit', lastSetup.minutes, { min: 1, max: 60, step: 1, unit: 'min' });
+  const restSec = stepper('Rest between sets', lastSetup.rest, {
+    min: 0,
+    max: 600,
+    step: 15,
+    unit: 's',
+  });
+  const amrapMin = stepper('Time limit', lastSetup.minutes, {
+    min: 1,
+    max: 60,
+    step: 1,
+    unit: 'min',
+  });
 
   const freeGroup = group([targetReps.row]);
   const setsGroup = group([setsCount.row, setsReps.row, restSec.row]);
   const amrapGroup = group([amrapMin.row]);
-  card.append(freeGroup, setsGroup, amrapGroup);
+  const holdTime = stepper('Hold time', challengeTarget || 20, {
+    min: 5,
+    max: 300,
+    step: 5,
+    unit: 's',
+  });
+  if (isHold)
+    card.append(
+      holdTime.row,
+      el('p', { class: 'setup-card__hint' }, [
+        'Manual timer. Forma cannot verify your posture or a continuous hold. Stop whenever you need to.',
+      ]),
+    );
+  else card.append(freeGroup, setsGroup, amrapGroup);
 
   const applyMode = (): void => {
-    for (const b of modeButtons) b.setAttribute('aria-pressed', String(b.dataset.mode === selectedMode));
+    for (const b of modeButtons)
+      b.setAttribute('aria-pressed', String(b.dataset.mode === selectedMode));
     modeHint.textContent = STARTABLE.find((m) => m.mode === selectedMode)?.hint ?? '';
     freeGroup.hidden = selectedMode !== 'free';
     setsGroup.hidden = selectedMode !== 'sets';
@@ -108,14 +163,21 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
   applyMode();
 
   const profile = getDetectionProfile(exercise.id);
-  const needsMotion = !!profile && MOTION_SENSORS.has(profile.sensor) && motionSupported();
+  const needsMotion =
+    !isHold &&
+    getState().sensorCounting &&
+    !!profile &&
+    MOTION_SENSORS.has(profile.sensor) &&
+    motionSupported();
   card.append(
     el('p', { class: 'setup-card__note' }, [
       icon('info', 16),
       el('span', {}, [
-        needsMotion
-          ? 'Your browser will ask for motion access so Forma can count reps. You can always tap to count instead.'
-          : 'Tap the screen to count each rep during the workout.',
+        isHold
+          ? 'Position your phone where you can see the timer, then get into position safely.'
+          : needsMotion
+            ? 'Motion counting estimates reps from your phone movement; permission may be requested. Manual counting is available.'
+            : 'Count reps manually during the workout.',
       ]),
     ]),
   );
@@ -123,7 +185,7 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
 
   // Phone placement (so the sensor can actually see the movement).
   const placement = getPlacement(exercise.placement);
-  if (placement) {
+  if (placement && !isHold) {
     const steps = el('ul', { class: 'howto placement-steps' });
     for (const step of placement.steps) steps.append(el('li', {}, [step]));
     view.append(
@@ -134,7 +196,11 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
         ]),
         steps,
         ...(placement.recommendedDistance
-          ? [el('p', { class: 'exercise-item__meta' }, [`Distance: ${placement.recommendedDistance}`])]
+          ? [
+              el('p', { class: 'exercise-item__meta' }, [
+                `Distance: ${placement.recommendedDistance}`,
+              ]),
+            ]
           : []),
       ]),
     );
@@ -156,17 +222,21 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
   view.append(el('div', { class: 'sticky-cta' }, [start]));
 
   start.addEventListener('click', async () => {
-    Object.assign(lastSetup, {
-      mode: selectedMode,
-      target: targetReps.value(),
-      sets: setsCount.value(),
-      reps: setsReps.value(),
-      rest: restSec.value(),
-      minutes: amrapMin.value(),
-    });
+    if (start.disabled) return;
+    if (!isHold)
+      Object.assign(lastSetup, {
+        mode: selectedMode,
+        target: targetReps.value(),
+        sets: setsCount.value(),
+        reps: setsReps.value(),
+        rest: restSec.value(),
+        minutes: amrapMin.value(),
+      });
 
     const launch: WorkoutLaunch = { mode: selectedMode, exerciseId: exercise.id };
-    if (selectedMode === 'free') {
+    if (isHold) {
+      launch.holdSeconds = holdTime.value();
+    } else if (selectedMode === 'free') {
       const t = targetReps.value();
       launch.free = t > 0 ? { targetReps: t } : {};
     } else if (selectedMode === 'sets') {
@@ -180,12 +250,13 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
     }
 
     // Request motion permission NOW, inside the user gesture (required on iOS 13+).
-    if (needsMotion) {
+    if (needsMotion && getState().sensorCounting) {
       start.disabled = true;
       start.replaceChildren(el('span', {}, ['Waiting for motion access…']));
       launch.motionPermission = await requestMotionPermission();
     }
 
+    if (!view.isConnected) return;
     setPendingLaunch(launch);
     window.location.hash = '#/active-workout';
   });
@@ -210,7 +281,11 @@ interface StepperOpts {
 }
 
 /** − [value] + control. The number stays directly editable for quick typing. */
-function stepper(label: string, initial: number, opts: StepperOpts): { row: HTMLElement; value: () => number } {
+function stepper(
+  label: string,
+  initial: number,
+  opts: StepperOpts,
+): { row: HTMLElement; value: () => number } {
   const fid = `x-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
   const input = el('input', {
     type: 'number',
@@ -221,7 +296,7 @@ function stepper(label: string, initial: number, opts: StepperOpts): { row: HTML
     id: fid,
     class: 'stepper__input',
   }) as HTMLInputElement;
-  input.value = String(initial);
+  input.value = String(Math.min(opts.max, Math.max(opts.min, initial)));
 
   const read = (): number => {
     const n = Math.round(Number(input.value));
@@ -239,17 +314,24 @@ function stepper(label: string, initial: number, opts: StepperOpts): { row: HTML
   const bump = (dir: 1 | -1): void => {
     const v = read();
     // Snap to the step grid so +5 from 12 goes to 15, not 17.
-    const next = dir > 0 ? Math.floor(v / opts.step) * opts.step + opts.step : Math.ceil(v / opts.step) * opts.step - opts.step;
+    const next =
+      dir > 0
+        ? Math.floor(v / opts.step) * opts.step + opts.step
+        : Math.ceil(v / opts.step) * opts.step - opts.step;
     input.value = String(Math.min(opts.max, Math.max(opts.min, next)));
     sync();
   };
 
-  const dec = el('button', { class: 'stepper__btn', type: 'button', 'aria-label': `Decrease ${label.toLowerCase()}` }, [
-    icon('minus', 18),
-  ]) as HTMLButtonElement;
-  const inc = el('button', { class: 'stepper__btn', type: 'button', 'aria-label': `Increase ${label.toLowerCase()}` }, [
-    icon('plus', 18),
-  ]) as HTMLButtonElement;
+  const dec = el(
+    'button',
+    { class: 'stepper__btn', type: 'button', 'aria-label': `Decrease ${label.toLowerCase()}` },
+    [icon('minus', 18)],
+  ) as HTMLButtonElement;
+  const inc = el(
+    'button',
+    { class: 'stepper__btn', type: 'button', 'aria-label': `Increase ${label.toLowerCase()}` },
+    [icon('plus', 18)],
+  ) as HTMLButtonElement;
   dec.addEventListener('click', () => bump(-1));
   inc.addEventListener('click', () => bump(1));
   input.addEventListener('input', sync);
@@ -259,11 +341,18 @@ function stepper(label: string, initial: number, opts: StepperOpts): { row: HTML
   });
   input.addEventListener('focus', () => input.select());
 
-  const control = el('div', { class: 'stepper' }, [dec, el('div', { class: 'stepper__value' }, [input, suffix]), inc]);
+  const control = el('div', { class: 'stepper' }, [
+    dec,
+    el('div', { class: 'stepper__value' }, [input, suffix]),
+    inc,
+  ]);
   sync();
 
   return {
-    row: el('div', { class: 'field field--stepper' }, [el('label', { for: fid }, [label]), control]),
+    row: el('div', { class: 'field field--stepper' }, [
+      el('label', { for: fid }, [label]),
+      control,
+    ]),
     value: read,
   };
 }

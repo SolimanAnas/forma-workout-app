@@ -92,7 +92,7 @@ const HORIZONTAL_ROW = [
 const DEADLIFT_HINGE = [
   opt('Deadlift', 'Posterior Chain'),
   opt('Trap-Bar Deadlift', 'Posterior Chain'),
-  opt('Rack Pull', 'Upper Back'),
+  opt('Rack Pull', 'Posterior Chain'),
 ];
 const BICEPS_CURL = [
   opt('Barbell Curl', 'Biceps'),
@@ -145,7 +145,8 @@ export const GYM_SPLITS: readonly GymSplit[] = [
     id: 'ppl',
     short: 'PPL',
     name: 'Push / Pull / Legs',
-    description: 'Train by movement pattern — pushing, pulling, then legs. Scales from 3 to 6 days a week.',
+    description:
+      'Train by movement pattern — pushing, pulling, then legs. Scales from 3 to 6 days a week.',
     level: 'Intermediate · 3–6 days/week',
     days: [
       {
@@ -153,8 +154,24 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Push',
         focus: 'Chest · Shoulders · Triceps',
         slots: [
-          slot('push-chest-primary', 'Chest', 'Primary Press', '3–4', '6–10', CHEST_PRIMARY, 'Incline Bench Press'),
-          slot('push-chest-secondary', 'Chest', 'Secondary Press', '3', '8–12', CHEST_SECONDARY, 'Bench Press'),
+          slot(
+            'push-chest-primary',
+            'Chest',
+            'Primary Press',
+            '3–4',
+            '6–10',
+            CHEST_PRIMARY,
+            'Incline Bench Press',
+          ),
+          slot(
+            'push-chest-secondary',
+            'Chest',
+            'Secondary Press',
+            '3',
+            '8–12',
+            CHEST_SECONDARY,
+            'Bench Press',
+          ),
           slot('push-chest-iso', 'Chest', 'Isolation', '3', '12–15', CHEST_ISOLATION, 'Pec Deck'),
           slot('push-sh-press', 'Shoulders', 'Shoulder Press', '3', '6–10', SHOULDER_PRESS),
           slot('push-sh-side', 'Shoulders', 'Side Delts', '3', '12–20', SIDE_DELTS),
@@ -194,7 +211,8 @@ export const GYM_SPLITS: readonly GymSplit[] = [
     id: 'upper-lower',
     short: 'U/L',
     name: 'Upper / Lower',
-    description: 'Alternate upper- and lower-body days. A great 4-day balance of frequency and recovery.',
+    description:
+      'Alternate upper- and lower-body days. A great 4-day balance of frequency and recovery.',
     level: 'Beginner–Intermediate · 4 days/week',
     days: [
       {
@@ -251,9 +269,9 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         focus: 'Full body',
         slots: [
           slot('fbb-hinge', 'Hamstrings', 'Deadlift / Hinge', '3', '5–8', DEADLIFT_HINGE),
-          slot('fbb-chest', 'Chest', 'Incline / Isolation', '3', '8–12', CHEST_INCLINE),
+          slot('fbb-chest', 'Chest', 'Incline Press', '3', '8–12', CHEST_INCLINE),
           slot('fbb-vpull', 'Back', 'Vertical Pull', '3', '8–12', VERTICAL_PULL),
-          slot('fbb-quad', 'Quads', 'Leg Press / Quad', '3', '10–15', QUAD_ISO),
+          slot('fbb-quad', 'Quads', 'Quad Isolation', '3', '10–15', QUAD_ISO),
           slot('fbb-bi', 'Biceps', 'Curl', '3', '10–15', BICEPS_CURL),
         ],
       },

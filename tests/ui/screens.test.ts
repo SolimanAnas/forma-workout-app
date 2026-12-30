@@ -28,7 +28,9 @@ describe('screen render smoke tests (jsdom)', () => {
     await renderHome(o);
     expect(o.querySelector('.screen__title')?.textContent).toBe('Today');
     // The daily challenge is the primary action and links straight to its exercise.
-    expect(o.querySelector('.challenge a.btn--primary')?.getAttribute('href')).toMatch(/^#\/exercise\//);
+    expect(o.querySelector('.challenge a.btn--primary')?.getAttribute('href')).toMatch(
+      /^#\/exercise\//,
+    );
     // The full library is always one tap away.
     expect(o.querySelector('a[href="#/workout"]')).not.toBeNull();
   });
@@ -48,7 +50,8 @@ describe('screen render smoke tests (jsdom)', () => {
   it('Workout library filters by category and search, with an empty state', () => {
     const o = outlet();
     renderWorkout(o);
-    const visible = (): number => [...o.querySelectorAll<HTMLElement>('.pick-grid__item')].filter((li) => !li.hidden).length;
+    const visible = (): number =>
+      [...o.querySelectorAll<HTMLElement>('.pick-grid__item')].filter((li) => !li.hidden).length;
     expect(visible()).toBe(EXERCISE_DEFINITIONS.length);
     expect(o.textContent).toContain('Push-up');
 
@@ -59,7 +62,11 @@ describe('screen render smoke tests (jsdom)', () => {
     const search = o.querySelector<HTMLInputElement>('input[type="search"]')!;
     search.value = 'glutes';
     search.dispatchEvent(new Event('input'));
-    expect(visible()).toBe(EXERCISE_DEFINITIONS.filter((e) => e.muscleGroups.primary.includes('glutes')).length);
+    expect(visible()).toBe(
+      EXERCISE_DEFINITIONS.filter((e) =>
+        [...e.muscleGroups.primary, ...e.muscleGroups.secondary].includes('glutes'),
+      ).length,
+    );
 
     search.value = 'zzz-no-match';
     search.dispatchEvent(new Event('input'));
@@ -91,7 +98,9 @@ describe('screen render smoke tests (jsdom)', () => {
     expect([...o.querySelectorAll('.gym-cat')].map((n) => n.textContent)).toContain('Chest');
     expect(o.querySelectorAll('.slot').length).toBeGreaterThan(0);
     expect(o.querySelector('.slot__change')).not.toBeNull();
-    expect([...o.querySelectorAll('button')].some((b) => b.textContent?.includes('Start workout'))).toBe(true);
+    expect(
+      [...o.querySelectorAll('button')].some((b) => b.textContent?.includes('Start workout')),
+    ).toBe(true);
   });
 
   it('Gym slot: Change reveals region-aware options and picking one updates the slot', () => {
@@ -132,6 +141,8 @@ describe('screen render smoke tests (jsdom)', () => {
     expect(o.textContent).toContain('Unsupported');
     // Tuning recorder: exercise select + a Record button.
     expect(o.querySelector('select[aria-label="Exercise to record"]')).not.toBeNull();
-    expect([...o.querySelectorAll('button')].some((b) => b.textContent?.includes('Record'))).toBe(true);
+    expect([...o.querySelectorAll('button')].some((b) => b.textContent?.includes('Record'))).toBe(
+      true,
+    );
   });
 });

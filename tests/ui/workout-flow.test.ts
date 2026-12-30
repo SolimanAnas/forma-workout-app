@@ -43,6 +43,19 @@ describe('exercise detail page', () => {
     expect(o.querySelector('button.btn--primary')?.textContent).toContain('Start');
   });
 
+  it('exposes a seconds timer for plank instead of repetition modes', () => {
+    const o = outlet();
+    renderExercise(o, 'plank');
+    expect(o.querySelector('.segmented__btn')).toBeNull();
+    expect(o.querySelector('label[for="x-hold-time"]')?.textContent).toBe('Hold time');
+    o.querySelector<HTMLButtonElement>('button.btn--primary')?.click();
+    expect(takePendingLaunch()).toMatchObject({
+      exerciseId: 'plank',
+      mode: 'free',
+      holdSeconds: 20,
+    });
+  });
+
   it('redirects to the picker for an unknown exercise', () => {
     const o = outlet();
     window.location.hash = '#/exercise/nope';
@@ -118,7 +131,11 @@ describe('active workout (no sensor → manual reps)', () => {
   });
 
   it('Finish ends a Sets workout early and saves the reps done', async () => {
-    setPendingLaunch({ mode: 'sets', exerciseId: 'squat', sets: { sets: 3, reps: 10, restMs: 30000 } });
+    setPendingLaunch({
+      mode: 'sets',
+      exerciseId: 'squat',
+      sets: { sets: 3, reps: 10, restMs: 30000 },
+    });
     const o = outlet();
     await renderActiveWorkout(o);
     const stage = o.querySelector<HTMLElement>('.workout__stage');
@@ -140,4 +157,72 @@ describe('active workout (no sensor → manual reps)', () => {
     await renderActiveWorkout(o);
     expect(window.location.hash).toBe('#/workout');
   });
+});
+
+describe('motion switching and timed hold accessibility', () => {
+  it('ignores stage taps during motion counting and uses a dedicated manual control', async () => {
+    const { getSensorManager } = await import('../../src/sensors/SensorManager');
+    const manager = getSensorManager();
+    const available = vi
+      .spyOn(manager.getAdapter('accelerometer')!, 'isAvailable')
+      .mockReturnValue(true);
+    const start = vi.spyOn(manager, 'start').mockResolvedValue(undefined);
+    const stop = vi.spyOn(manager, 'stop');
+    const subscribe = vi.spyOn(manager, 'subscribe').mockReturnValue(() => {});
+    try {
+      setPendingLaunch({
+        mode: 'free',
+        exerciseId: 'squat',
+        free: { targetReps: 1 },
+        motionPermission: 'granted',
+      });
+      const o = outlet();
+      await renderActiveWorkout(o);
+      const stage = o.querySelector<HTMLElement>('.workout__stage')!;
+      const toggle = [...o.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Switch to manual',
+      )!;
+      expect(start).toHaveBeenCalled();
+      expect(stage.classList.contains('tappable')).toBe(false);
+      stage.click();
+      expect(o.querySelector('.workout__mode')?.textContent).toContain('Estimated motion reps');
+      expect(stop).not.toHaveBeenCalled();
+      expect(o.querySelector('.rep-count')?.textContent).toBe('0');
+      toggle.click();
+      expect(stop).toHaveBeenCalled();
+      expect(stage.classList.contains('tappable')).toBe(true);
+      expect(o.querySelector('.rep-count')?.textContent).toBe('0');
+      stage.click();
+      await nextFrames(150);
+      expect(o.querySelector('.screen__title')?.textContent).toBe('Workout complete');
+      expect((await listWorkouts())[0].totalReps).toBe(1);
+    } finally {
+      available.mockRestore();
+      start.mockRestore();
+      stop.mockRestore();
+      subscribe.mockRestore();
+    }
+  });
+
+  it('keeps hold ticks quiet and records an interrupted hold explicitly', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    try {
+      setPendingLaunch({ mode: 'free', exerciseId: 'plank', free: {}, holdSeconds: 300 });
+      const o = outlet();
+      await renderActiveWorkout(o);
+      expect(o.querySelector('.rep-count')?.getAttribute('aria-live')).toBe('off');
+      await nextFrames(1100);
+      hidden.mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      hidden.mockReturnValue(false);
+      await nextFrames(150);
+      expect(o.querySelector('.screen__title')?.textContent).toBe('Hold interrupted');
+      const history = await listWorkouts();
+      expect(history).toHaveLength(1);
+      expect(history[0].durationSec).toBeGreaterThanOrEqual(1);
+      expect(history[0].durationSec).toBeLessThan(5);
+    } finally {
+      hidden.mockRestore();
+    }
+  }, 7000);
 });

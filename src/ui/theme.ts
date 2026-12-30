@@ -39,5 +39,5 @@ export function effectiveTheme(): 'light' | 'dark' {
 function syncThemeColor(): void {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (!meta) return;
-  meta.content = effectiveTheme() === 'dark' ? '#0b0c0f' : '#f5f6f1';
+  meta.content = effectiveTheme() === 'dark' ? '#10181b' : '#f6f5ee';
 }

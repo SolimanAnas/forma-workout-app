@@ -1,10 +1,6 @@
 import { ACCESSORY_POOL, GYM_SPLITS, getGymSplit } from '../../domain/gym/splits';
 import type { GymDay, GymSlot, SlotOption } from '../../domain/gym/types';
-import {
-  clearGymSelections,
-  loadGymSelections,
-  saveGymSelection,
-} from '../../data/gym-selections';
+import { clearGymSelections, loadGymSelections, saveGymSelection } from '../../data/gym-selections';
 import { el, screen } from '../dom';
 import { icon } from '../icons';
 import { toast } from '../components/toast';
@@ -60,11 +56,17 @@ function renderSplitList(outlet: HTMLElement): void {
         el('div', { class: 'gym-card__head' }, [
           el('span', { class: 'gym-card__badge' }, [split.short]),
           el('span', { class: 'gym-card__name' }, [split.name]),
-          el('span', { class: 'gym-card__chevron', 'aria-hidden': 'true' }, [icon('chevronRight', 20)]),
+          el('span', { class: 'gym-card__chevron', 'aria-hidden': 'true' }, [
+            icon('chevronRight', 20),
+          ]),
         ]),
         el('div', { class: 'exercise-item__meta' }, [split.description]),
         el('div', { class: 'gym-card__level' }, [split.level]),
-        el('div', { class: 'gym-card__days' }, split.days.map((d) => el('span', { class: 'tag' }, [d.name]))),
+        el(
+          'div',
+          { class: 'gym-card__days' },
+          split.days.map((d) => el('span', { class: 'tag' }, [d.name])),
+        ),
       ]),
     );
   }
@@ -118,7 +120,12 @@ function renderSplitDetail(outlet: HTMLElement, splitId: string): void {
 function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): void {
   const rerender = (): void => renderBuilder(splitId, day, container);
   container.replaceChildren();
-  container.append(el('div', { class: 'gym-day__focus' }, [day.focus]));
+  container.append(
+    el('div', { class: 'gym-day__focus' }, [day.focus]),
+    el('p', { class: 'gym-session-note' }, [
+      'Suggested checklist, not a prescription. Adjust effort, range and rest to your ability. Extra exercises are session-only.',
+    ]),
+  );
 
   // Group slots by category, preserving order.
   const groups = new Map<string, GymSlot[]>();
@@ -133,7 +140,10 @@ function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): vo
     for (const s of slots) container.append(slotCard(splitId, day, s, rerender));
   }
 
-  const addBtn = el('button', { class: 'btn gym-add', type: 'button' }, [icon('plus', 18), el('span', {}, ['Add exercise'])]);
+  const addBtn = el('button', { class: 'btn gym-add', type: 'button' }, [
+    icon('plus', 18),
+    el('span', {}, ['Add exercise']),
+  ]);
   addBtn.addEventListener('click', () => {
     const listKey = `${splitId}:${day.id}`;
     const added = addedSlots.get(listKey) ?? [];
@@ -149,7 +159,10 @@ function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): vo
     rerender();
   });
 
-  const resetBtn = el('button', { class: 'btn gym-reset', type: 'button' }, [icon('rotate', 16), el('span', {}, ['Reset to recommended'])]);
+  const resetBtn = el('button', { class: 'btn gym-reset', type: 'button' }, [
+    icon('rotate', 16),
+    el('span', {}, ['Reset to recommended']),
+  ]);
   resetBtn.addEventListener('click', () => {
     const prefix = `${splitId}:${day.id}:`;
     for (const k of [...selections.keys()]) if (k.startsWith(prefix)) selections.delete(k);
@@ -175,20 +188,37 @@ function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void
   const duplicate = isDuplicateRegion(splitId, day, s, selected.region);
 
   const indicator = duplicate
-    ? el('span', { class: 'slot__flag slot__flag--warn', title: 'Overlaps another slot' }, [icon('info', 16), el('span', { class: 'sr-only' }, ['Overlaps another slot'])])
-    : el('span', { class: 'slot__flag slot__flag--ok', 'aria-hidden': 'true' }, [icon('check', 16)]);
+    ? el('span', { class: 'slot__flag slot__flag--warn', title: 'Overlaps another slot' }, [
+        icon('info', 16),
+        el('span', { class: 'sr-only' }, ['Overlaps another slot']),
+      ])
+    : el('span', { class: 'slot__flag slot__flag--ok', 'aria-hidden': 'true' }, [
+        icon('check', 16),
+      ]);
 
   const card = el('div', { class: 'card slot' }, [
-    el('div', { class: 'slot__head' }, [el('span', { class: 'slot__target' }, [s.target]), indicator]),
+    el('div', { class: 'slot__head' }, [
+      el('span', { class: 'slot__target' }, [s.target]),
+      indicator,
+    ]),
     el('div', { class: 'slot__pick' }, [
       el('div', {}, [
         el('div', { class: 'slot__exercise' }, [selected.name]),
-        el('div', { class: 'slot__meta' }, [`${selected.region} · ${s.sets} × ${s.reps}`]),
+        el('div', { class: 'slot__meta' }, [`${selected.region} · ${prescription(s, selected)}`]),
       ]),
     ]),
   ]);
 
-  const changeBtn = el('button', { class: 'slot__change', type: 'button' }, ['Change']);
+  const changeBtn = el(
+    'button',
+    {
+      class: 'slot__change',
+      type: 'button',
+      'aria-expanded': 'false',
+      'aria-label': `Change ${s.target}`,
+    },
+    ['Change'],
+  );
   card.querySelector('.slot__pick')?.append(changeBtn);
   changeBtn.addEventListener('click', () => {
     const existing = card.querySelector('.slot-picker');
@@ -211,13 +241,21 @@ function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void
   return card;
 }
 
+function prescription(slot: GymSlot, option: SlotOption): string {
+  return option.name === 'Plank'
+    ? `${slot.sets} × comfortable hold (seconds)`
+    : `${slot.sets} × ${slot.reps} reps`;
+}
+
 function picker(splitId: string, day: GymDay, s: GymSlot, rerender: () => void): HTMLElement {
   const covered = coveredRegions(splitId, day, s);
   const selected = selectedOption(splitId, day.id, s);
   const box = el('div', { class: 'slot-picker' });
 
   if (covered.size > 0) {
-    box.append(el('div', { class: 'slot-picker__hint' }, [`Already covering: ${[...covered].join(', ')}`]));
+    box.append(
+      el('div', { class: 'slot-picker__hint' }, [`Already covering: ${[...covered].join(', ')}`]),
+    );
   }
 
   const sorted = [...s.options].sort(
@@ -226,10 +264,14 @@ function picker(splitId: string, day: GymDay, s: GymSlot, rerender: () => void):
   for (const o of sorted) {
     const isSel = o.name === selected.name;
     const isCov = covered.has(o.region) && !isSel;
-    const btn = el('button', { class: `opt${isSel ? ' is-sel' : ''}${isCov ? ' is-covered' : ''}`, type: 'button' }, [
-      el('span', { class: 'opt__name' }, [o.name]),
-      el('span', { class: 'opt__region' }, [isCov ? `${o.region} · already covered` : o.region]),
-    ]);
+    const btn = el(
+      'button',
+      { class: `opt${isSel ? ' is-sel' : ''}${isCov ? ' is-covered' : ''}`, type: 'button' },
+      [
+        el('span', { class: 'opt__name' }, [o.name]),
+        el('span', { class: 'opt__region' }, [isCov ? `${o.region} · already covered` : o.region]),
+      ],
+    );
     btn.addEventListener('click', () => {
       setSelection(splitId, day.id, s.id, o.name);
       rerender();
@@ -257,15 +299,26 @@ function isDuplicateRegion(splitId: string, day: GymDay, slot: GymSlot, region: 
 // ── Session view (checklist) ──
 function renderSession(splitId: string, day: GymDay, container: HTMLElement): void {
   container.replaceChildren();
+  container.append(
+    el('p', { class: 'gym-session-note' }, [
+      'Gym checklist only. It does not record reps, weight or history yet.',
+    ]),
+  );
 
-  const back = el('button', { class: 'slot__change', type: 'button' }, [icon('chevronLeft', 16), el('span', {}, ['Edit'])]);
+  const back = el('button', { class: 'slot__change', type: 'button' }, [
+    icon('chevronLeft', 16),
+    el('span', {}, ['Edit']),
+  ]);
   back.addEventListener('click', () => renderBuilder(splitId, day, container));
   const counter = el('span', { class: 'gym-session__count', 'aria-live': 'polite' }, ['0 done']);
   const fill = el('div', { class: 'bar__fill', style: 'width:0%' });
   container.append(
     el('div', { class: 'gym-session__bar' }, [
       back,
-      el('div', { class: 'gym-session__progress' }, [counter, el('div', { class: 'bar bar--thin' }, [fill])]),
+      el('div', { class: 'gym-session__progress' }, [
+        counter,
+        el('div', { class: 'bar bar--thin' }, [fill]),
+      ]),
     ]),
   );
 
@@ -301,7 +354,7 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
         })(),
         el('div', { class: 'gym-check__body' }, [
           el('div', { class: 'slot__exercise' }, [selected.name]),
-          el('div', { class: 'slot__meta' }, [`${s.sets} × ${s.reps}`]),
+          el('div', { class: 'slot__meta' }, [prescription(s, selected)]),
         ]),
       ]);
       card.append(row);
@@ -310,7 +363,10 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
   }
 
   update();
-  const finish = el('button', { class: 'btn btn--primary btn--lg', type: 'button' }, [icon('flag', 18), el('span', {}, ['Finish session'])]);
+  const finish = el('button', { class: 'btn btn--primary btn--lg', type: 'button' }, [
+    icon('flag', 18),
+    el('span', {}, ['Finish session']),
+  ]);
   finish.addEventListener('click', () => {
     const msg =
       done.size === total
