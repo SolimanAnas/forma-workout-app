@@ -3,12 +3,12 @@
 export const HOWTO: Record<string, string[]> = {
   pushup: [
     'Hands slightly wider than your shoulders, body in a straight line.',
-    'Lower your chest until your elbows are ~90°.',
+    'Lower under control through a comfortable range; keep your elbows angled back.',
     'Push back up to full arm extension — that’s one rep.',
   ],
   squat: [
     'Feet shoulder-width apart, chest up, core braced.',
-    'Sit back and down until your thighs are about parallel.',
+    'Bend at hips and knees through a comfortable range, keeping knees aligned with toes.',
     'Drive through your heels back to standing.',
   ],
   situp: [
@@ -17,7 +17,7 @@ export const HOWTO: Record<string, string[]> = {
     'Lower under control back to the floor.',
   ],
   crunch: [
-    'Lie back with knees bent, hands by your head.',
+    'Lie back with knees bent, fingertips lightly behind your ears; avoid pulling on your neck.',
     'Lift your shoulder blades off the floor, squeezing your abs.',
     'Lower slowly — keep the movement small and controlled.',
   ],
@@ -69,7 +69,7 @@ export const HOWTO: Record<string, string[]> = {
   'jump-squat': [
     'Drop into a squat, chest up and core braced.',
     'Explode straight up into a jump, extending fully.',
-    'Land softly back into a squat and repeat.',
+    'Land softly with knees aligned over your toes. Reset before the next jump.',
   ],
   'calf-raises': [
     'Stand tall with feet hip-width apart.',
@@ -79,7 +79,7 @@ export const HOWTO: Record<string, string[]> = {
   'side-plank': [
     'Lie on your side, propped on one forearm under your shoulder.',
     'Lift your hips so your body is a straight line.',
-    'Hold and breathe steadily — switch sides halfway.',
+    'Hold and breathe steadily. Stop the timer, rest, then do the other side.',
   ],
   'standing-knee-raises': [
     'Stand tall, core engaged.',

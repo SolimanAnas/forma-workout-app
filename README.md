@@ -3,7 +3,7 @@
 <a href="https://solimananas.github.io/forma-workout-app/"><img src="docs/screenshots/today.jpg" alt="Forma Today screen with the daily exercise challenge, training stats, and workout plan" width="340" /></a>
 
 Forma turns a smartphone into a workout sensor and coach: place the phone, start a workout, and the
-app detects movement, counts reps, controls sets/rest, tracks progress, and coaches hands-free.
+app estimates repetitions from movement when supported, provides manual counting and timed holds, controls sets/rest, and tracks progress.
 
 > **Core idea:** honest, sensor-powered exercise detection — never faking a sensor or a metric
 > (see the four-state capability vocabulary below). Full product spec: [`.agent/app ideas.md`](.agent/app%20ideas.md).
@@ -21,15 +21,15 @@ app detects movement, counts reps, controls sets/rest, tracks progress, and coac
 | 6 · Coach & no-touch (speech/audio/vibration, countdown, cues) | ✅ |
 | 7 · QA & deploy (unit + e2e tests, a11y, docs, GH Pages) | ⏳ device verification pending |
 
-**152 unit tests (Vitest) + 5 e2e tests (Playwright/Chromium) pass.** Real-device sensor accuracy
+**159 unit/integration tests (Vitest) pass locally; 12 E2E cases (Playwright/Chromium) are configured.** Real-device sensor accuracy
 is validated against synthetic fixtures only; on-device verification is outstanding (needs a phone).
 
 ## Features
 
-- **Five MVP exercises:** push-up, squat, sit-up, jumping jack, plank.
+- **18 exercises:** movement-counting exercises plus manually timed plank and side plank; hardware accuracy is not yet validated.
 - **Honest sensor capabilities:** every sensor/metric labeled **Detected / Estimated / Unavailable /
   Unsupported**. Automatic detection-mode selection (`ADVANCED / STANDARD / BASIC`).
-- **Workout modes:** Free Reps, Sets (+ rest timer with skip/+30s/pause), AMRAP, EMOM, Circuit.
+- **Workout modes:** Free Reps, Sets (rest timer with skip/+30s), Max Reps, and manual timed holds. EMOM/Circuit engines exist but are not exposed in setup yet.
 - **Progression:** per-exercise levels, XP/leveling, personal records, achievements, streaks, a
   progress dashboard, muscle-volume view, and deterministic daily challenges.
 - **No-touch coaching:** 3-2-1 countdown, spoken cues, beeps, and haptics — all optional; visual
@@ -77,6 +77,8 @@ adapter can be swapped in. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.m
 > the deployed asset URLs will 404.
 
 ## Documentation
+
+- [Recovery plan](plan.md) — audit findings, completed repair work and remaining release gates.
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layers, invariants, data flow
 - [`docs/EXERCISE_ENGINE.md`](docs/EXERCISE_ENGINE.md) — detection algorithm + how to add an exercise

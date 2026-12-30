@@ -19,14 +19,14 @@ export const PLACEMENTS: Record<string, PlacementConfig> = {
     title: 'Strap the phone to your upper arm',
     steps: [
       'Use an armband on your upper arm (or a snug sleeve pocket).',
-      'This lets the phone move with each rep so it can count automatically.',
+      'This lets the phone move with each rep; the count is an estimate.',
       'On the floor the phone can’t detect push-ups — use the armband, or tap to count.',
     ],
   },
   'pocket-or-thigh': {
     id: 'pocket-or-thigh',
     title: 'Secure the phone at your thigh',
-    steps: ['Place the phone in a front pocket or strap it to your thigh.', 'Screen against your leg.'],
+    steps: ['Secure the phone in a snug, closed pocket or a suitable thigh strap.', 'Screen against your leg.'],
   },
   'chest-strap-or-hold': {
     id: 'chest-strap-or-hold',
@@ -36,12 +36,12 @@ export const PLACEMENTS: Record<string, PlacementConfig> = {
   'pocket-or-armband': {
     id: 'pocket-or-armband',
     title: 'Secure the phone to your arm',
-    steps: ['Use an armband, or place the phone in a snug pocket.'],
+    steps: ['Use a secure armband or zipped pocket. If the phone can slip, use manual counting instead.'],
   },
   'on-back-or-hold': {
     id: 'on-back-or-hold',
-    title: 'Place the phone on your lower back',
-    steps: ['Rest the phone flat on your lower back.', 'Screen facing up.'],
+    title: 'Set your phone on a stable surface',
+    steps: ['Keep your phone on a stable surface where you can see the timer.', 'Do not balance it loosely on your body.'],
   },
 };
 

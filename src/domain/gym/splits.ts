@@ -92,7 +92,7 @@ const HORIZONTAL_ROW = [
 const DEADLIFT_HINGE = [
   opt('Deadlift', 'Posterior Chain'),
   opt('Trap-Bar Deadlift', 'Posterior Chain'),
-  opt('Rack Pull', 'Upper Back'),
+  opt('Rack Pull', 'Posterior Chain'),
 ];
 const BICEPS_CURL = [
   opt('Barbell Curl', 'Biceps'),
@@ -251,9 +251,9 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         focus: 'Full body',
         slots: [
           slot('fbb-hinge', 'Hamstrings', 'Deadlift / Hinge', '3', '5–8', DEADLIFT_HINGE),
-          slot('fbb-chest', 'Chest', 'Incline / Isolation', '3', '8–12', CHEST_INCLINE),
+          slot('fbb-chest', 'Chest', 'Incline Press', '3', '8–12', CHEST_INCLINE),
           slot('fbb-vpull', 'Back', 'Vertical Pull', '3', '8–12', VERTICAL_PULL),
-          slot('fbb-quad', 'Quads', 'Leg Press / Quad', '3', '10–15', QUAD_ISO),
+          slot('fbb-quad', 'Quads', 'Quad Isolation', '3', '10–15', QUAD_ISO),
           slot('fbb-bi', 'Biceps', 'Curl', '3', '10–15', BICEPS_CURL),
         ],
       },

@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { getState, subscribe } from './state';
 import { el } from '../ui/dom';
 
 /**
@@ -7,14 +8,24 @@ import { el } from '../ui/dom';
  * so an update never touches workout data (spec §18/§31).
  */
 export function setupPWA(): void {
+  let refreshPending = false;
+  const showUpdate = (): void => {
+    if (getState().activeWorkout || !refreshPending) return;
+    showBanner('A new version is available.', 'Reload', () => { refreshPending = false; void updateSW(true); });
+  };
   const updateSW = registerSW({
     onNeedRefresh() {
-      showBanner('A new version is available.', 'Reload', () => void updateSW(true));
+      refreshPending = true;
+      showUpdate();
     },
     onOfflineReady() {
       // Informational — auto-dismiss so it never sits over the primary CTA.
-      showBanner('Ready to work offline.', 'Dismiss', undefined, 5000);
+      if (!getState().activeWorkout && !refreshPending) showBanner('Ready to work offline.', 'Dismiss', undefined, 5000);
     },
+  });
+  subscribe((state) => {
+    if (state.activeWorkout) document.querySelector('.pwa-banner')?.remove();
+    else showUpdate();
   });
 }
 

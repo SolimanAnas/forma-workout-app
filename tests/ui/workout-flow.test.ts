@@ -43,6 +43,15 @@ describe('exercise detail page', () => {
     expect(o.querySelector('button.btn--primary')?.textContent).toContain('Start');
   });
 
+  it('exposes a seconds timer for plank instead of repetition modes', () => {
+    const o = outlet();
+    renderExercise(o, 'plank');
+    expect(o.querySelector('.segmented__btn')).toBeNull();
+    expect(o.querySelector('label[for="x-hold-time"]')?.textContent).toBe('Hold time');
+    o.querySelector<HTMLButtonElement>('button.btn--primary')?.click();
+    expect(takePendingLaunch()).toMatchObject({ exerciseId: 'plank', mode: 'free', holdSeconds: 20 });
+  });
+
   it('redirects to the picker for an unknown exercise', () => {
     const o = outlet();
     window.location.hash = '#/exercise/nope';

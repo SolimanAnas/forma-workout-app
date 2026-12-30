@@ -21,14 +21,15 @@ function hashString(s: string): number {
  */
 export function generateDailyChallenge(
   date: string,
-  exercises: { id: string; type: string }[],
+  exercises: { id: string; type: string; difficulty?: number }[],
 ): DailyChallenge {
   if (exercises.length === 0) throw new Error('no exercises available');
   const h = hashString(date);
   const exercise = exercises[h % exercises.length];
 
   if (exercise.type === 'duration') {
-    const seconds = [60, 90, 120, 180][h % 4];
+    // Optional modest timer targets, not a prescribed workout or a test of fitness.
+    const seconds = [10, 15, 20, 25][h % 4];
     return {
       id: `${date}:${exercise.id}:duration`,
       date,
@@ -39,7 +40,8 @@ export function generateDailyChallenge(
     };
   }
 
-  const reps = [50, 75, 100, 150][h % 4];
+  const difficulty = exercise.difficulty ?? 2;
+  const reps = (difficulty >= 4 ? [3, 4, 5, 6] : difficulty >= 3 ? [5, 6, 8, 10] : [8, 10, 12, 15])[h % 4];
   return {
     id: `${date}:${exercise.id}:reps`,
     date,

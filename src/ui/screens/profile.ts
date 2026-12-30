@@ -4,11 +4,9 @@ import { applyTheme } from '../theme';
 import { icon, type IconName } from '../icons';
 import { el, screen } from '../dom';
 
-const APP_VERSION = '1.0.0';
-
 export async function renderProfile(outlet: HTMLElement): Promise<void> {
   const settings = await getAllSettings();
-  const view = screen('Settings', 'Everything stays on this device.');
+  const view = screen('Settings', 'Your workout history is stored on this device.');
 
   // ── Appearance ──
   const theme = segmented<ThemePref>(
@@ -57,9 +55,9 @@ export async function renderProfile(outlet: HTMLElement): Promise<void> {
       ),
       toggleField(
         'Sensor counting',
-        'Count reps automatically from your phone’s motion sensors.',
+        'Estimate reps from the movement of your phone. Accuracy depends on placement and hardware.',
         settings.sensorCounting,
-        (v) => void setSetting('sensorCounting', v),
+        (v) => { setState({ sensorCounting: v }); void setSetting('sensorCounting', v); },
       ),
     ]),
   );
@@ -129,24 +127,20 @@ function aboutCard(): HTMLElement {
       }),
       el('div', {}, [
         el('div', { class: 'about__app-name' }, ['Forma']),
-        el('div', { class: 'exercise-item__meta' }, [`Version ${APP_VERSION}. Sensor-powered fitness PWA.`]),
+        el('div', { class: 'exercise-item__meta' }, ['Offline-first workout companion.']),
       ]),
     ]),
 
     // Developer.
     el('div', { class: 'about__dev' }, [
-      el('img', {
-        class: 'about__avatar profile-img',
-        src: 'https://raw.githubusercontent.com/SolimanAnas/CPG-2025/main/images/image-01.png',
-        alt: 'Soliman Anas Soliman',
-        loading: 'lazy',
-      }),
+      el('span', { class: 'about__avatar about__initials', 'aria-hidden':'true' }, ['SA']),
       el('div', { class: 'about__dev-body' }, [
         el('div', { class: 'about__dev-name' }, ['Soliman Anas']),
         el('div', { class: 'about__dev-role' }, ['EMT, RN, MSN, MBA · Graphic Designer & Web Developer']),
         el('div', { class: 'about__dev-links' }, [
           extLink('GitHub', 'https://github.com/solimananas'),
           extLink('Live app', 'https://solimananas.github.io/forma-workout-app/'),
+          el('a', { class: 'about__link', href: `${import.meta.env.BASE_URL}privacy.html` }, ['Privacy']),
         ]),
       ]),
     ]),

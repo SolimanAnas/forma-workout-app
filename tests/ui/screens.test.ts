@@ -59,7 +59,7 @@ describe('screen render smoke tests (jsdom)', () => {
     const search = o.querySelector<HTMLInputElement>('input[type="search"]')!;
     search.value = 'glutes';
     search.dispatchEvent(new Event('input'));
-    expect(visible()).toBe(EXERCISE_DEFINITIONS.filter((e) => e.muscleGroups.primary.includes('glutes')).length);
+    expect(visible()).toBe(EXERCISE_DEFINITIONS.filter((e) => [...e.muscleGroups.primary, ...e.muscleGroups.secondary].includes('glutes')).length);
 
     search.value = 'zzz-no-match';
     search.dispatchEvent(new Event('input'));

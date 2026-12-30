@@ -17,8 +17,6 @@ import { icon, type IconName } from '../icons';
 import { MODE_LABEL, clock, prLabel, statTile } from '../format';
 import { el, screen } from '../dom';
 
-const DEFAULT_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
-
 export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   const launch = takePendingLaunch();
   if (!launch) {
@@ -26,17 +24,12 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     return;
   }
 
+  const settings = await getAllSettings();
+  if (!outlet.isConnected) return;
+  const isHold = launch.holdSeconds !== undefined;
   setState({ activeWorkout: true });
 
-  // Lock zoom on the counter page ONLY (restored on leave). Prevents the phone from accidentally
-  // zooming while you tap to count reps. Global pinch-zoom stays enabled everywhere else (spec §20).
-  const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  const prev = viewportMeta?.getAttribute('content') ?? DEFAULT_VIEWPORT;
-  const prevViewport = prev.includes('user-scalable=no') ? DEFAULT_VIEWPORT : prev;
-  viewportMeta?.setAttribute('content', `${DEFAULT_VIEWPORT}, maximum-scale=1, user-scalable=no`);
-  const restoreZoom = (): void => viewportMeta?.setAttribute('content', prevViewport);
-
-  const settings = await getAllSettings();
+  // touch-action: manipulation prevents accidental double-tap zoom while preserving pinch zoom.
   const coach = new VoiceCoach(settings.voiceCoach);
 
   const engine = createEngine(launch);
@@ -51,7 +44,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     el('div', { class: 'workout__top' }, [
       el('div', {}, [
         el('h1', { class: 'workout__exercise' }, [exerciseName]),
-        el('div', { class: 'workout__mode' }, [MODE_LABEL[launch.mode]]),
+        el('div', { class: 'workout__mode' }, [isHold ? 'Timed hold' : MODE_LABEL[launch.mode]]),
       ]),
       el('div', { class: 'workout__timer' }, [icon('clock', 16), elapsed]),
     ]),
@@ -61,7 +54,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   const stage = el('div', { class: 'workout__stage' });
   const detail = el('div', { class: 'workout__detail' }, ['']);
   const big = el('div', { class: 'rep-count', 'aria-live': 'polite', 'aria-atomic': 'true' }, ['0']);
-  const label = el('div', { class: 'rep-count__label' }, ['reps']);
+  const label = el('div', { class: 'rep-count__label' }, [isHold ? 'seconds' : 'reps']);
   const meter = el('div', { class: 'workout__meter', 'aria-hidden': 'true' }, [el('div', { class: 'workout__meter-fill' })]);
   const meterFill = meter.firstElementChild as HTMLElement;
   stage.append(detail, big, label, meter);
@@ -70,14 +63,15 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   const hint = el('div', { class: 'workout__hint' });
   const setHint = (iconName: IconName, text: string): void => hint.replaceChildren(icon(iconName, 16), el('span', {}, [text]));
 
-  // Tap-to-count: the ENTIRE stage (big upper area) is the tap target, not just the number, so
-  // reps are easy to hit mid-exercise (works alongside sensor counting).
-  if (settings.tapToCount) {
+  // A tap while motion counting is active switches to manual mode; it is not itself a rep.
+  if (settings.tapToCount && !isHold) {
     stage.classList.add('tappable');
     stage.setAttribute('role', 'button');
     stage.setAttribute('tabindex', '0');
     stage.setAttribute('aria-label', 'Tap anywhere to count a rep');
     const tap = (): void => {
+      if (!ready) return;
+      if (motionCounting) { switchToManual(); return; }
       session.simulateRep();
       stage.classList.remove('is-tapped');
       void stage.offsetWidth; // restart the tap pulse
@@ -102,7 +96,11 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   const finish = el('button', { class: 'btn btn--finish', type: 'button' }, [icon('flag', 18), el('span', {}, ['Finish'])]);
   skip.addEventListener('click', () => session.skipRest());
   add30.addEventListener('click', () => session.addRest(30000));
-  finish.addEventListener('click', () => session.finish());
+  let ready = false;
+  finish.addEventListener('click', () => {
+    if (ready) session.finish();
+    else { cleanup(); window.location.hash = `#/exercise/${launch.exerciseId}`; }
+  });
   restControls.append(skip, add30);
   restControls.hidden = true;
   controls.append(restControls, finish);
@@ -115,7 +113,23 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     ? (getSensorManager().getAdapter(profile.sensor)?.isAvailable() ?? false)
     : false;
   const permission = launch.motionPermission ?? 'granted';
-  const sensorUsable = sensorAvailable && permission === 'granted' && settings.sensorCounting;
+  const sensorUsable = !isHold && sensorAvailable && permission === 'granted' && settings.sensorCounting;
+  let motionCounting = sensorUsable;
+  const setInputMode = (): void => {
+    if (isHold) return;
+    const mode = motionCounting ? 'Estimated motion reps' : 'Manual reps';
+    view.querySelector('.workout__mode')!.textContent = `${MODE_LABEL[launch.mode]} · ${mode}`;
+    if (settings.tapToCount) {
+      stage.setAttribute('aria-label', motionCounting ? 'Switch to manual counting' : 'Tap anywhere to count a rep');
+      setHint('hand', motionCounting ? 'Tap here to switch to manual counting' : 'Tap anywhere here to count a rep');
+    }
+  };
+  const switchToManual = (): void => {
+    if (!motionCounting) return;
+    motionCounting = false;
+    session.disableSensor();
+    setInputMode();
+  };
 
   // Idempotent manual-rep fallback. Only needed when tap-to-count is OFF and the sensor can't
   // drive the workout — otherwise tapping already guarantees the workout is never a dead end.
@@ -125,25 +139,32 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     if (manualAdded || settings.tapToCount) return;
     manualAdded = true;
     const simulate = el('button', { class: 'btn btn--primary btn--lg', type: 'button' }, [icon('plus', 20), el('span', {}, ['Add rep'])]);
-    simulate.addEventListener('click', () => session.simulateRep());
+    simulate.addEventListener('click', () => { if (motionCounting) switchToManual(); if (ready) session.simulateRep(); });
     manualNote.textContent = note;
     stage.append(manualNote, simulate);
   };
 
-  if (!sensorUsable && !settings.tapToCount) {
+  if (!sensorUsable && !settings.tapToCount && !isHold) {
     addManualControl(
       permission === 'denied'
         ? 'Motion access is off, so add reps with the button. You can allow motion in your browser settings.'
         : !sensorAvailable
           ? 'This device has no motion sensor Forma can use. Add reps with the button.'
-          : 'The motion sensor isn’t ready. Add reps with the button.',
+          : !settings.sensorCounting ? 'Motion counting is disabled. Add reps with the button.' : 'The motion sensor isn’t ready. Add reps with the button.',
     );
   }
 
+  if (isHold) {
+    setHint('clock', 'Manual timer — stop whenever you need to.');
+    stage.append(hint);
+  } else {
+    setInputMode();
+  }
   outlet.append(view);
 
   // Progress toward the current goal (target reps, set reps, rest, or time box).
   const progressFor = (s: WorkoutSnapshot, elapsedMs: number): number | null => {
+    if (isHold && launch.holdSeconds) return s.primaryValue / launch.holdSeconds;
     if (s.phase === 'RESTING' && s.restRemainingMs !== undefined && launch.sets?.restMs) {
       return s.restRemainingMs / launch.sets.restMs;
     }
@@ -177,9 +198,9 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     meter.hidden = p === null;
     if (p !== null) meterFill.style.transform = `scaleX(${Math.max(0, Math.min(1, p))})`;
 
-    if (settings.tapToCount && prevPhase !== s.phase) {
+    if (!isHold && settings.tapToCount && prevPhase !== s.phase) {
       if (resting) setHint('clock', 'Rest. The next set starts automatically.');
-      else setHint('hand', 'Tap anywhere here to count a rep');
+      else setInputMode();
     }
 
     if (prevPhase && s.phase !== prevPhase) {
@@ -190,7 +211,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
         coach.speak(COACH.go());
       }
     }
-    if (s.phase !== 'RESTING' && s.primaryValue > prevValue) {
+    if (!isHold && s.phase !== 'RESTING' && s.primaryValue > prevValue) {
       coach.beep();
       coach.vibrate(30);
       big.classList.remove('is-bump');
@@ -204,23 +225,31 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   session.onFinish(() => {
     coach.speak(COACH.finished());
     coach.vibrate([200, 80, 200]);
-    void showResults();
+    void showResults().catch(() => {
+      if (outlet.isConnected) outlet.replaceChildren(screen('Could not save workout', 'Your session could not be saved. Check device storage before trying again.'));
+    });
   });
 
-  // Lifecycle: release sensors + restore nav and zoom. Runs once, on finish or when leaving.
+  // Lifecycle: release sensors and restore app navigation. Runs once, on finish or when leaving.
   let cleanedUp = false;
   const cleanup = (): void => {
     if (cleanedUp) return;
     cleanedUp = true;
     session.stop();
     setState({ activeWorkout: false });
-    restoreZoom();
     window.removeEventListener('hashchange', onLeave);
+    document.removeEventListener('visibilitychange', onVisibility);
   };
   const onLeave = (): void => {
     if (!view.isConnected) cleanup();
   };
+  const onVisibility = (): void => {
+    if (!isHold || !document.hidden) return;
+    if (ready) session.finish();
+    else { cleanup(); window.location.hash = `#/exercise/${launch.exerciseId}`; }
+  };
   window.addEventListener('hashchange', onLeave);
+  document.addEventListener('visibilitychange', onVisibility);
 
   const showResults = async (): Promise<void> => {
     cleanup();
@@ -228,8 +257,8 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     if (!outlet.isConnected) return;
 
     // Nothing counted → nothing to save. Don't pollute history or streaks with empty sessions.
-    if (res.totalReps === 0) {
-      outlet.replaceChildren(emptyResults(exerciseName, launch));
+    if (isHold ? res.durationMs < 1000 : res.totalReps === 0) {
+      outlet.replaceChildren(isHold ? holdResults(exerciseName, launch, 0, false) : emptyResults(exerciseName, launch));
       return;
     }
 
@@ -239,31 +268,51 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
       mode: res.mode,
       exercises: [{ exerciseId: launch.exerciseId, reps: res.totalReps }],
       totalReps: res.totalReps,
-      durationSec: Math.round(res.durationMs / 1000),
+      durationSec: isHold ? Math.floor(res.durationMs / 1000) : Math.round(res.durationMs / 1000),
       xpEarned: 0,
     });
+    if (isHold) {
+      if (outlet.isConnected) outlet.replaceChildren(holdResults(exerciseName, launch, Math.floor(res.durationMs / 1000), true));
+      return;
+    }
     const outcome = await recordWorkout(res, launch.exerciseId);
-    outlet.replaceChildren(resultsView(exerciseName, launch, res, outcome));
+    if (outlet.isConnected) outlet.replaceChildren(resultsView(exerciseName, launch, res, outcome));
   };
 
   // No-Touch mode: on a real sensor-driven workout, run a hands-free 3-2-1 countdown before
   // starting. In manual mode (no sensor/permission) start immediately so controls are usable.
-  if (sensorUsable) {
-    await runCountdown(big, label, detail, meter, coach);
-    if (!view.isConnected) return; // user navigated away mid-countdown
+  if (sensorUsable || isHold) {
+    finish.textContent = 'Cancel';
+    await runCountdown(big, label, detail, meter, coach, () => view.isConnected && !cleanedUp);
+    if (!view.isConnected || cleanedUp) return;
+    finish.replaceChildren(icon('flag', 18), el('span', {}, ['Finish']));
   }
+  ready = true;
   startedAt = performance.now();
-  void session.start();
+  void session.start(sensorUsable);
 
   // Watchdog: if the sensor was supposed to drive the workout but no samples arrive, the feed is
   // dead (no real hardware, blocked by a non-secure context, etc.) — reveal manual reps.
-  if (sensorUsable && !settings.tapToCount) {
+  if (sensorUsable) {
     window.setTimeout(() => {
-      if (view.isConnected && session.sampleCount === 0) {
-        addManualControl('No movement detected. Check the phone placement, or add reps with the button.');
+      if (view.isConnected && motionCounting && session.sampleCount === 0) {
+        switchToManual();
+        if (settings.tapToCount) setHint('hand', 'No sensor samples. Tap anywhere here to count a rep.');
+        else addManualControl('No sensor samples. Add reps with the button.');
       }
     }, 4000);
   }
+}
+
+function holdResults(name: string, launch: WorkoutLaunch, seconds: number, saved: boolean): HTMLElement {
+  const result = screen(saved ? 'Hold complete' : 'No hold recorded', name);
+  result.append(el('div', { class: 'card' }, [
+    statTile(clock(seconds), 'Timed hold', 'accent'),
+    el('p', { class: 'disclaimer' }, [saved ? 'Time recorded in your history. This was a manual timer, not a verified posture measurement.' : 'Hold for at least one second to record a session.']),
+  ]), el('div', { class: 'results__actions' }, [
+    el('a', { class: 'btn btn--primary btn--lg', href: '#/home' }, ['Done']), goAgain(launch),
+  ]));
+  return result;
 }
 
 function resultsView(name: string, launch: WorkoutLaunch, res: WorkoutResult, outcome: WorkoutOutcome): HTMLElement {
@@ -353,19 +402,22 @@ async function runCountdown(
   detail: HTMLElement,
   meter: HTMLElement,
   coach: VoiceCoach,
+  stillActive: () => boolean,
 ): Promise<void> {
   label.textContent = 'get ready';
   detail.textContent = '';
   meter.hidden = true;
   coach.speak(COACH.getReady());
   for (let n = 3; n >= 1; n--) {
+    if (!stillActive()) return;
     big.textContent = String(n);
     coach.beep(660, 100);
     coach.vibrate(40);
     await delay(700);
   }
+  if (!stillActive()) return;
   big.textContent = '0';
-  label.textContent = 'reps';
+  label.textContent = '';
   coach.speak(COACH.start());
 }
 

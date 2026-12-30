@@ -4,6 +4,7 @@ export interface AppState {
   /** When true, an exercise/workout is in progress and chrome (nav) is hidden. */
   activeWorkout: boolean;
   devMode: boolean;
+  sensorCounting: boolean;
 }
 
 type Listener = (state: Readonly<AppState>) => void;
@@ -11,6 +12,7 @@ type Listener = (state: Readonly<AppState>) => void;
 const state: AppState = {
   activeWorkout: false,
   devMode: false,
+  sensorCounting: true,
 };
 
 const listeners = new Set<Listener>();

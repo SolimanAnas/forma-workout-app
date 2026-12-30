@@ -9,8 +9,7 @@ import { generateDailyChallenge, type DailyChallenge } from '../domain/progressi
 import { getExerciseById, EXERCISE_DEFINITIONS } from '../domain/exercise/definitions';
 import type { WorkoutRecord } from '../data/schema';
 
-const DAY_MS = 86_400_000;
-const dayIndex = (ts: number): number => Math.floor(ts / DAY_MS);
+import { localDayIndex, localDayKey, localDayLabel } from '../domain/progression/local-day';
 
 interface WorkoutExerciseEntry {
   exerciseId: string;
@@ -32,6 +31,7 @@ export interface DashboardData {
   today: { workouts: number; reps: number; xp: number };
   /** Reps logged today per exercise id (e.g. progress toward the daily challenge). */
   todayByExercise: Record<string, number>;
+  todayHoldByExercise: Record<string, number>;
   recent: WorkoutRecord[];
   prs: { exerciseId: string; metric: string; value: number }[];
   muscle: Record<string, number>;
@@ -49,8 +49,8 @@ export async function loadDashboard(now: number = Date.now()): Promise<Dashboard
     listProgression(),
   ]);
 
-  const today = dayIndex(now);
-  const todayWorkouts = workouts.filter((w) => dayIndex(w.date) === today);
+  const today = localDayIndex(now);
+  const todayWorkouts = workouts.filter((w) => localDayIndex(w.date) === today);
   const todayReps = todayWorkouts.reduce((s, w) => s + w.totalReps, 0);
   const totalReps = workouts.reduce((s, w) => s + w.totalReps, 0);
   const todayByExercise: Record<string, number> = {};
@@ -58,25 +58,34 @@ export async function loadDashboard(now: number = Date.now()): Promise<Dashboard
     todayByExercise[entry.exerciseId] = (todayByExercise[entry.exerciseId] ?? 0) + entry.reps;
   }
 
+  const todayHoldByExercise: Record<string, number> = {};
+  for (const w of todayWorkouts) {
+    const entries = entriesOf(w);
+    if (w.totalReps === 0 && entries.length === 1 && getExerciseById(entries[0].exerciseId)?.type === 'duration') {
+      const id = entries[0].exerciseId;
+      todayHoldByExercise[id] = (todayHoldByExercise[id] ?? 0) + Math.max(0, w.durationSec);
+    }
+  }
+
   // Reps per day for the last 7 days.
   const DAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   const week = Array.from({ length: 7 }, (_, i) => {
-    const dayStart = (today - (6 - i)) * DAY_MS;
+    const day = today - (6 - i);
     const reps = workouts
-      .filter((w) => dayIndex(w.date) === today - (6 - i))
+      .filter((w) => localDayIndex(w.date) === day)
       .reduce((s, w) => s + w.totalReps, 0);
-    return { label: DAY_LABELS[new Date(dayStart).getDay()], reps, active: reps > 0 };
+    return { label: DAY_LABELS[localDayLabel(day)], reps, active: workouts.some((w) => localDayIndex(w.date) === day) };
   });
 
   const muscle = muscleVolume(
-    workouts.flatMap(entriesOf),
+    workouts.flatMap(entriesOf).filter((entry) => entry.reps > 0),
     (id) => getExerciseById(id)?.muscleGroups,
   );
 
-  const dateStr = new Date(now).toISOString().slice(0, 10);
+  const dateStr = localDayKey(now);
   const challenge = generateDailyChallenge(
     dateStr,
-    EXERCISE_DEFINITIONS.map((e) => ({ id: e.id, type: e.type })),
+    EXERCISE_DEFINITIONS.map((e) => ({ id: e.id, type: e.type, difficulty: e.difficulty })),
   );
 
   return {
@@ -90,6 +99,7 @@ export async function loadDashboard(now: number = Date.now()): Promise<Dashboard
     totalReps,
     today: { workouts: todayWorkouts.length, reps: todayReps, xp: xpForReps(todayReps) },
     todayByExercise,
+    todayHoldByExercise,
     recent: workouts.slice(0, 5),
     prs,
     muscle,

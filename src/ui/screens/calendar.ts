@@ -40,8 +40,10 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
   let selected = isoLocal(today);
   let addingKind = 'custom';
   let focusSelectedCell = false;
+  let paintSeq = 0;
 
   const paint = async (): Promise<void> => {
+    const seq = ++paintSeq;
     const first = new Date(year, month, 1);
     const gridStart = new Date(year, month, 1 - first.getDay());
     const gridEnd = new Date(gridStart);
@@ -51,6 +53,7 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
       eventsForDate(selected),
     ]);
 
+    if (seq !== paintSeq) return;
     root.replaceChildren(
       el('div', { class: 'card cal-month' }, [monthHeader(), weekdayRow(), monthGrid(gridStart, eventsMap)]),
       dayPanel(dayEvents),
@@ -228,6 +231,7 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
     ]);
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if ((save as HTMLButtonElement).disabled) return;
       const t = title.value.trim();
       if (!t) {
         title.focus();
@@ -235,10 +239,16 @@ export async function renderCalendar(outlet: HTMLElement): Promise<void> {
         toast('Give the workout a name, or pick one above.');
         return;
       }
-      await addCalendarEvent({ date: selected, time: time.value || undefined, title: t, kind: addingKind, notes: notes.value.trim() || undefined });
-      addingKind = 'custom';
-      await paint();
-      toast(`Added ${t}`);
+      (save as HTMLButtonElement).disabled = true;
+      try {
+        await addCalendarEvent({ date: selected, time: time.value || undefined, title: t, kind: addingKind, notes: notes.value.trim() || undefined });
+        addingKind = 'custom';
+        await paint();
+        toast(`Added ${t}`);
+      } catch {
+        (save as HTMLButtonElement).disabled = false;
+        toast('Could not add the workout. Check device storage and try again.');
+      }
     });
     return form;
   }

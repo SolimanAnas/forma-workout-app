@@ -22,6 +22,7 @@ const NAV_ITEMS: NavItem[] = [
 /** Sub-pages that belong under a nav tab. */
 const PARENT_TAB: Record<string, string> = {
   exercise: 'workout',
+  progress: 'home',
   'sensor-diag': 'settings',
 };
 
@@ -66,7 +67,8 @@ export function mountShell(root: HTMLElement): HTMLElement {
   const skip = el('a', { class: 'skip-link', href: '#outlet' }, ['Skip to content']);
   skip.addEventListener('click', (e) => {
     e.preventDefault();
-    outlet.querySelector<HTMLElement>('h1')?.focus();
+    const heading = outlet.querySelector<HTMLElement>('h1');
+    if (heading) { heading.tabIndex = -1; heading.focus(); }
   });
 
   const shell = el('div', { class: 'app-shell' }, [skip, header, outlet, nav]);
@@ -85,6 +87,7 @@ export function mountShell(root: HTMLElement): HTMLElement {
   const applyChrome = (): void => {
     const active = getState().activeWorkout;
     nav.hidden = active;
+    header.hidden = active;
     shell.classList.toggle('is-focus-mode', active);
   };
   subscribe(applyChrome);

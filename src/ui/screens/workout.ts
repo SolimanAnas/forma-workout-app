@@ -20,7 +20,7 @@ let query = '';
 
 /** Workout tab = the exercise library. Tapping an exercise opens its detail/setup page. */
 export function renderWorkout(outlet: HTMLElement): void {
-  const view = screen('Workout', 'Pick a movement. Forma counts the reps for you.');
+  const view = screen('Workout', 'Train at your pace. Choose estimated motion counting, manual reps, or a hold timer.');
 
   // Search.
   const search = el('input', {
@@ -58,7 +58,7 @@ export function renderWorkout(outlet: HTMLElement): void {
   const grid = el('ul', { class: 'pick-grid', 'aria-label': 'Exercises' });
   const items = EXERCISE_DEFINITIONS.map((ex) => {
     const li = el('li', { class: 'pick-grid__item' }, [pickCard(ex)]);
-    return { ex, li, haystack: `${ex.name} ${ex.category} ${ex.muscleGroups.primary.join(' ')}`.toLowerCase() };
+    return { ex, li, haystack: `${ex.name} ${ex.category} ${[...ex.muscleGroups.primary, ...ex.muscleGroups.secondary].join(' ')}`.toLowerCase() };
   });
   grid.append(...items.map((i) => i.li));
 
@@ -123,6 +123,6 @@ function pickCard(ex: ExerciseDefinition): HTMLElement {
     img,
     el('span', { class: 'pick-btn__name' }, [ex.name]),
     el('span', { class: 'pick-btn__meta' }, [muscleList(ex.muscleGroups.primary)]),
-    difficultyMeter(ex.difficulty),
+    el('div', { class: 'pick-btn__footer' }, [difficultyMeter(ex.difficulty), el('span', {class:'pick-btn__kind'}, [ex.type === 'duration' ? 'Timer' : 'Reps'])]),
   ]);
 }

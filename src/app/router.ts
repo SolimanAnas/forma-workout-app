@@ -73,7 +73,19 @@ export class Router {
     // Announce the route early so chrome (nav highlight, hidden nav) updates without waiting on data.
     window.dispatchEvent(new CustomEvent(ROUTE_CHANGED, { detail: { path: route.path } }));
 
-    await route.render(view, param);
+    try {
+      await route.render(view, param);
+    } catch {
+      if (seq !== this.navSeq) return;
+      const title = document.createElement('h1');
+      title.className = 'screen__title';
+      title.textContent = 'Could not load this screen';
+      const message = document.createElement('p');
+      message.textContent = 'Check device storage and try again.';
+      const back = document.createElement('a');
+      back.href = '#/home'; back.className = 'btn'; back.textContent = 'Back to Home';
+      view.replaceChildren(title, message, back);
+    }
     if (seq !== this.navSeq) return;
     document.title = `Forma — ${route.title}`;
 

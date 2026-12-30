@@ -51,6 +51,8 @@ test.describe('Forma PWA', () => {
   test('launches an active workout with a dominant rep count and hides the nav (no-touch)', async ({
     page,
   }) => {
+    await page.goto('./#/settings', { waitUntil: 'domcontentloaded' });
+    await page.locator('#f-sensor-counting').uncheck();
     await page.goto('./#/exercise/pushup', { waitUntil: 'domcontentloaded' });
     await page.locator('.segmented__btn', { hasText: 'Free' }).click();
     await page.locator('.pwa-banner button').click({ timeout: 1500 }).catch(() => {});
@@ -63,6 +65,8 @@ test.describe('Forma PWA', () => {
   });
 
   test('tap-to-count increments reps and completes a workout', async ({ page }) => {
+    await page.goto('./#/settings', { waitUntil: 'domcontentloaded' });
+    await page.locator('#f-sensor-counting').uncheck();
     await page.goto('./#/exercise/pushup', { waitUntil: 'domcontentloaded' });
     await page.locator('.segmented__btn', { hasText: 'Free' }).click();
     await page.locator('.pwa-banner button').click({ timeout: 1500 }).catch(() => {});

@@ -1,12 +1,15 @@
 import { loadDashboard, type DashboardData } from '../../services/dashboard';
 import { getExerciseById } from '../../domain/exercise/definitions';
 import { levelRing, streakStrip, weekBars } from '../components/charts';
+import { clock, prLabel, relativeDay, MODE_LABEL } from '../format';
+import { backLink } from './exercise';
 import { el, screen } from '../dom';
 
 export async function renderProgress(outlet: HTMLElement): Promise<void> {
   const data = await loadDashboard();
   const view = screen('Progress', `Level ${data.progress.level} · ${data.streak}-day streak`);
 
+  view.prepend(backLink('#/home', 'Today'));
   view.append(levelCard(data));
   view.append(streakCard(data));
   view.append(weekCard(data));
@@ -79,8 +82,9 @@ function muscleCard(d: DashboardData): HTMLElement {
 function prCard(d: DashboardData): HTMLElement {
   const card = el('div', { class: 'card' }, [el('div', { class: 'eyebrow' }, ['Personal records'])]);
   for (const pr of d.prs) {
+    if (pr.metric === 'highestVolume' && d.prs.some((p) => p.exerciseId === pr.exerciseId && p.metric === 'maxReps' && p.value === pr.value)) continue;
     const name = getExerciseById(pr.exerciseId)?.name ?? pr.exerciseId;
-    card.append(stat(`${name} · ${pr.metric}`, String(pr.value)));
+    card.append(stat(`${name} · ${prLabel(pr.metric)}`, String(pr.value)));
   }
   return card;
 }
@@ -88,7 +92,9 @@ function prCard(d: DashboardData): HTMLElement {
 function progressionCard(d: DashboardData): HTMLElement {
   const card = el('div', { class: 'card' }, [el('div', { class: 'eyebrow' }, ['Exercise levels'])]);
   for (const p of d.perExercise) {
-    const name = getExerciseById(p.exerciseId)?.name ?? p.exerciseId;
+    const ex = getExerciseById(p.exerciseId);
+    if (ex?.type === 'duration') continue;
+    const name = ex?.name ?? p.exerciseId;
     card.append(stat(name, `Level ${p.level} · ${p.target.sets}×${p.target.reps}`));
   }
   return card;
@@ -101,8 +107,11 @@ function recentCard(d: DashboardData): HTMLElement {
     return card;
   }
   for (const w of d.recent) {
-    const when = new Date(w.date).toLocaleDateString();
-    card.append(stat(`${when} · ${w.mode}`, `${w.totalReps} reps`));
+    const entries = (w.exercises as { exerciseId?: string }[]).filter(e => !!e?.exerciseId);
+    const names = entries.map(e => getExerciseById(e.exerciseId!)?.name ?? e.exerciseId).join(', ') || 'Workout';
+    const hold = w.totalReps === 0 && entries.length === 1 && getExerciseById(entries[0].exerciseId!)?.type === 'duration';
+    const mode = hold ? 'Timed hold' : MODE_LABEL[w.mode as keyof typeof MODE_LABEL] ?? w.mode;
+    card.append(stat(`${names} · ${relativeDay(w.date)} · ${mode}`, hold ? `${clock(w.durationSec)} hold` : `${w.totalReps} reps`));
   }
   return card;
 }
