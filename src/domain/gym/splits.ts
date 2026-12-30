@@ -9,48 +9,49 @@ const slot = (
   reps: string,
   options: SlotOption[],
   recommendedOption?: string,
-): GymSlot => ({ id, category, target, sets, reps, options, recommendedOption });
+  optional = false,
+): GymSlot => ({ id, category, target, sets, reps, options, recommendedOption, optional });
 
 // ── Option pools (reused across days) ──
 const CHEST_PRESS = [
-  opt('Bench Press', 'Mid Chest'),
-  opt('Incline Bench Press', 'Upper Chest'),
-  opt('Dumbbell Bench Press', 'Mid Chest'),
-  opt('Machine Chest Press', 'General Chest'),
+  opt('Bench Press', 'Flat press · chest'),
+  opt('Incline Bench Press', 'Incline · chest'),
+  opt('Dumbbell Bench Press', 'Flat press · chest'),
+  opt('Machine Chest Press', 'Chest'),
 ];
 const CHEST_INCLINE = [
-  opt('Incline Dumbbell Press', 'Upper Chest'),
-  opt('Incline Bench Press', 'Upper Chest'),
-  opt('Incline Machine Press', 'Upper Chest'),
+  opt('Incline Dumbbell Press', 'Incline · chest'),
+  opt('Incline Bench Press', 'Incline · chest'),
+  opt('Incline Machine Press', 'Incline · chest'),
 ];
 const CHEST_ISO = [
-  opt('Pec Deck', 'General Chest'),
-  opt('Cable Fly', 'General Chest'),
-  opt('Dumbbell Fly', 'General Chest'),
-  opt('Chest Dips', 'Lower Chest'),
+  opt('Pec Deck', 'Chest'),
+  opt('Cable Fly', 'Chest'),
+  opt('Dumbbell Fly', 'Chest'),
+  opt('Chest Dips', 'Decline · chest'),
 ];
 // Push-day chest: three purpose-built slots (Primary / Secondary / Isolation).
 const CHEST_PRIMARY = [
-  opt('Incline Bench Press', 'Upper Chest'),
-  opt('Incline Dumbbell Press', 'Upper Chest'),
-  opt('Incline Machine Press', 'Upper Chest'),
-  opt('Bench Press', 'Mid Chest'),
-  opt('Dumbbell Bench Press', 'Mid Chest'),
-  opt('Machine Chest Press', 'General Chest'),
+  opt('Incline Bench Press', 'Incline · chest'),
+  opt('Incline Dumbbell Press', 'Incline · chest'),
+  opt('Incline Machine Press', 'Incline · chest'),
+  opt('Bench Press', 'Flat press · chest'),
+  opt('Dumbbell Bench Press', 'Flat press · chest'),
+  opt('Machine Chest Press', 'Chest'),
 ];
 const CHEST_SECONDARY = [
-  opt('Bench Press', 'Mid Chest'),
-  opt('Dumbbell Bench Press', 'Mid Chest'),
-  opt('Machine Chest Press', 'General Chest'),
-  opt('Chest Dips', 'Lower Chest'),
-  opt('Decline Bench Press', 'Lower Chest'),
+  opt('Bench Press', 'Flat press · chest'),
+  opt('Dumbbell Bench Press', 'Flat press · chest'),
+  opt('Machine Chest Press', 'Chest'),
+  opt('Chest Dips', 'Decline · chest'),
+  opt('Decline Bench Press', 'Decline · chest'),
 ];
 const CHEST_ISOLATION = [
-  opt('Pec Deck', 'General Chest'),
-  opt('Cable Fly', 'General Chest'),
-  opt('Dumbbell Fly', 'General Chest'),
-  opt('Low-to-High Cable Fly', 'Upper Chest'),
-  opt('High-to-Low Cable Fly', 'Lower Chest'),
+  opt('Pec Deck', 'Chest'),
+  opt('Cable Fly', 'Chest'),
+  opt('Dumbbell Fly', 'Chest'),
+  opt('Low-to-High Cable Fly', 'Incline · chest'),
+  opt('High-to-Low Cable Fly', 'Decline · chest'),
 ];
 const SHOULDER_PRESS = [
   opt('Overhead Press', 'Front Delts'),
@@ -68,31 +69,32 @@ const REAR_DELTS = [
   opt('Rear Delt Fly', 'Rear Delts'),
 ];
 const TRI_OVERHEAD = [
-  opt('Cable Overhead Extension', 'Long Head'),
-  opt('Dumbbell Overhead Extension', 'Long Head'),
-  opt('Skull Crushers', 'Long Head'),
+  opt('Cable Overhead Extension', 'Triceps · overhead'),
+  opt('Dumbbell Overhead Extension', 'Triceps · overhead'),
+  opt('Skull Crushers', 'Triceps · overhead'),
 ];
 const TRI_PUSHDOWN = [
-  opt('Rope Pushdown', 'Lateral Head'),
-  opt('V-Bar Pushdown', 'Lateral Head'),
-  opt('Straight-Bar Pushdown', 'Lateral Head'),
+  opt('Rope Pushdown', 'Triceps · pushdown'),
+  opt('V-Bar Pushdown', 'Triceps · pushdown'),
+  opt('Straight-Bar Pushdown', 'Triceps · pushdown'),
 ];
 const VERTICAL_PULL = [
-  opt('Pull-up', 'Lats'),
   opt('Lat Pulldown', 'Lats'),
+  opt('Pull-up', 'Lats'),
+  opt('Assisted Pull-up', 'Lats'),
   opt('Chin-up', 'Lats'),
   opt('Neutral-Grip Pulldown', 'Lats'),
 ];
 const HORIZONTAL_ROW = [
-  opt('Barbell Row', 'Mid Back'),
-  opt('Seated Cable Row', 'Mid Back'),
-  opt('Chest-Supported Row', 'Mid Back'),
-  opt('T-Bar Row', 'Mid Back'),
+  opt('Chest-Supported Row', 'Upper back'),
+  opt('Seated Cable Row', 'Upper back'),
+  opt('Barbell Row', 'Upper back'),
+  opt('T-Bar Row', 'Upper back'),
 ];
 const DEADLIFT_HINGE = [
-  opt('Deadlift', 'Posterior Chain'),
-  opt('Trap-Bar Deadlift', 'Posterior Chain'),
-  opt('Rack Pull', 'Posterior Chain'),
+  opt('Trap-Bar Deadlift', 'Hips · back'),
+  opt('Deadlift', 'Hips · back'),
+  opt('Rack Pull', 'Hips · back'),
 ];
 const BICEPS_CURL = [
   opt('Barbell Curl', 'Biceps'),
@@ -101,19 +103,25 @@ const BICEPS_CURL = [
   opt('Cable Curl', 'Biceps'),
 ];
 const BICEPS_HAMMER = [
-  opt('Hammer Curl', 'Brachialis'),
-  opt('Rope Hammer Curl', 'Brachialis'),
-  opt('Incline Curl', 'Biceps Long Head'),
+  opt('Hammer Curl', 'Elbow flexors'),
+  opt('Rope Hammer Curl', 'Elbow flexors'),
+  opt('Incline Curl', 'Biceps · incline'),
 ];
 const SQUAT_MAIN = [
+  opt('Leg Press', 'Quads'),
+  opt('Goblet Squat', 'Quads · glutes'),
   opt('Back Squat', 'Quads'),
   opt('Front Squat', 'Quads'),
   opt('Hack Squat', 'Quads'),
-  opt('Leg Press', 'Quads'),
 ];
-const QUAD_ISO = [opt('Leg Extension', 'Quads'), opt('Sissy Squat', 'Quads')];
+const QUAD_ISO = [
+  opt('Leg Extension', 'Quads'),
+  opt('Sissy Squat', 'Quads'),
+  opt('Supported Split Squat', 'Quads · glutes'),
+];
 const HAM_HINGE = [
   opt('Romanian Deadlift', 'Hamstrings'),
+  opt('Dumbbell Romanian Deadlift', 'Hamstrings'),
   opt('Stiff-Leg Deadlift', 'Hamstrings'),
   opt('Good Morning', 'Hamstrings'),
 ];
@@ -128,7 +136,12 @@ const CALVES = [
   opt('Seated Calf Raise', 'Calves'),
   opt('Leg-Press Calf Raise', 'Calves'),
 ];
-const ABS = [opt('Hanging Leg Raise', 'Abs'), opt('Cable Crunch', 'Abs'), opt('Plank', 'Core')];
+const ABS = [
+  opt('Plank', 'Core'),
+  opt('Dead Bug', 'Core'),
+  opt('Cable Crunch', 'Abs'),
+  opt('Hanging Leg Raise', 'Abs'),
+];
 
 /** Generic accessory pool for user-added slots. */
 export const ACCESSORY_POOL: SlotOption[] = [
@@ -146,8 +159,10 @@ export const GYM_SPLITS: readonly GymSplit[] = [
     short: 'PPL',
     name: 'Push / Pull / Legs',
     description:
-      'Train by movement pattern — pushing, pulling, then legs. Scales from 3 to 6 days a week.',
+      'Train push, pull and legs across separate sessions. Start with three days; repeat only if recovered.',
     level: 'Intermediate · 3–6 days/week',
+    schedule:
+      'Mon Push · Wed Pull · Fri Legs. A six-day repeat is optional for experienced lifters; keep at least one rest day and reduce volume if recovery suffers.',
     days: [
       {
         id: 'push',
@@ -158,7 +173,7 @@ export const GYM_SPLITS: readonly GymSplit[] = [
             'push-chest-primary',
             'Chest',
             'Primary Press',
-            '3–4',
+            '2–3',
             '6–10',
             CHEST_PRIMARY,
             'Incline Bench Press',
@@ -167,16 +182,16 @@ export const GYM_SPLITS: readonly GymSplit[] = [
             'push-chest-secondary',
             'Chest',
             'Secondary Press',
-            '3',
+            '2–3',
             '8–12',
             CHEST_SECONDARY,
             'Bench Press',
           ),
-          slot('push-chest-iso', 'Chest', 'Isolation', '3', '12–15', CHEST_ISOLATION, 'Pec Deck'),
-          slot('push-sh-press', 'Shoulders', 'Shoulder Press', '3', '6–10', SHOULDER_PRESS),
-          slot('push-sh-side', 'Shoulders', 'Side Delts', '3', '12–20', SIDE_DELTS),
-          slot('push-tri-oh', 'Triceps', 'Overhead', '3', '10–15', TRI_OVERHEAD),
-          slot('push-tri-pd', 'Triceps', 'Pushdown', '3', '10–15', TRI_PUSHDOWN),
+          slot('push-chest-iso', 'Chest', 'Isolation', '2–3', '12–15', CHEST_ISOLATION, 'Pec Deck'),
+          slot('push-sh-press', 'Shoulders', 'Shoulder Press', '2–3', '6–10', SHOULDER_PRESS),
+          slot('push-sh-side', 'Shoulders', 'Side Delts', '2–3', '12–20', SIDE_DELTS),
+          slot('push-tri-oh', 'Triceps', 'Overhead', '2–3', '10–15', TRI_OVERHEAD),
+          slot('push-tri-pd', 'Triceps', 'Pushdown', '2–3', '10–15', TRI_PUSHDOWN),
         ],
       },
       {
@@ -184,12 +199,21 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Pull',
         focus: 'Back · Biceps · Rear Delts',
         slots: [
-          slot('pull-vert', 'Back', 'Vertical Pull', '3–4', '6–12', VERTICAL_PULL),
-          slot('pull-horiz', 'Back', 'Horizontal Row', '3', '8–12', HORIZONTAL_ROW),
-          slot('pull-hinge', 'Back', 'Deadlift / Hinge', '2–3', '5–8', DEADLIFT_HINGE),
-          slot('pull-rear', 'Rear Delts', 'Rear Delts', '3', '15–20', REAR_DELTS),
-          slot('pull-bi-curl', 'Biceps', 'Curl', '3', '8–12', BICEPS_CURL),
-          slot('pull-bi-hammer', 'Biceps', 'Hammer', '3', '10–15', BICEPS_HAMMER),
+          slot('pull-vert', 'Back', 'Vertical Pull', '2–3', '6–12', VERTICAL_PULL),
+          slot('pull-horiz', 'Back', 'Horizontal Row', '2–3', '8–12', HORIZONTAL_ROW),
+          slot(
+            'pull-hinge',
+            'Back',
+            'Deadlift / Hinge',
+            '2–3',
+            '5–8',
+            DEADLIFT_HINGE,
+            undefined,
+            true,
+          ),
+          slot('pull-rear', 'Rear Delts', 'Rear Delts', '2–3', '15–20', REAR_DELTS),
+          slot('pull-bi-curl', 'Biceps', 'Curl', '2–3', '8–12', BICEPS_CURL),
+          slot('pull-bi-hammer', 'Biceps', 'Hammer', '2–3', '10–15', BICEPS_HAMMER),
         ],
       },
       {
@@ -197,12 +221,12 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Legs',
         focus: 'Quads · Hamstrings · Glutes · Calves',
         slots: [
-          slot('legs-squat', 'Quads', 'Squat / Main', '3–4', '5–10', SQUAT_MAIN),
-          slot('legs-quad-iso', 'Quads', 'Quad Isolation', '3', '12–20', QUAD_ISO),
-          slot('legs-hinge', 'Hamstrings', 'Hinge', '3', '8–12', HAM_HINGE),
-          slot('legs-ham-curl', 'Hamstrings', 'Hamstring Curl', '3', '10–15', HAM_CURL),
-          slot('legs-glutes', 'Glutes', 'Glutes', '3', '8–12', GLUTES),
-          slot('legs-calves', 'Calves', 'Calves', '4', '12–20', CALVES),
+          slot('legs-squat', 'Quads', 'Squat / Main', '2–3', '5–10', SQUAT_MAIN),
+          slot('legs-quad-iso', 'Quads', 'Quad Isolation', '2–3', '12–20', QUAD_ISO),
+          slot('legs-hinge', 'Hamstrings', 'Hinge', '2–3', '8–12', HAM_HINGE),
+          slot('legs-ham-curl', 'Hamstrings', 'Hamstring Curl', '2–3', '10–15', HAM_CURL),
+          slot('legs-glutes', 'Glutes', 'Glutes', '2–3', '8–12', GLUTES),
+          slot('legs-calves', 'Calves', 'Calves', '2–3', '12–20', CALVES),
         ],
       },
     ],
@@ -211,22 +235,22 @@ export const GYM_SPLITS: readonly GymSplit[] = [
     id: 'upper-lower',
     short: 'U/L',
     name: 'Upper / Lower',
-    description:
-      'Alternate upper- and lower-body days. A great 4-day balance of frequency and recovery.',
-    level: 'Beginner–Intermediate · 4 days/week',
+    description: 'Alternate upper and lower body, leaving recovery between repeated muscle groups.',
+    level: 'Intermediate · 4 days/week',
+    schedule: 'Mon Upper · Tue Lower · Thu Upper · Fri Lower; other days rest or easy activity.',
     days: [
       {
         id: 'upper',
         name: 'Upper',
         focus: 'Chest · Back · Shoulders · Arms',
         slots: [
-          slot('u-chest', 'Chest', 'Chest Press', '3–4', '6–10', CHEST_PRESS),
-          slot('u-row', 'Back', 'Horizontal Row', '3', '8–12', HORIZONTAL_ROW),
-          slot('u-vpull', 'Back', 'Vertical Pull', '3', '8–12', VERTICAL_PULL),
-          slot('u-sh', 'Shoulders', 'Shoulder Press', '3', '6–10', SHOULDER_PRESS),
-          slot('u-side', 'Shoulders', 'Side Delts', '3', '12–20', SIDE_DELTS),
-          slot('u-bi', 'Biceps', 'Curl', '3', '8–12', BICEPS_CURL),
-          slot('u-tri', 'Triceps', 'Pushdown', '3', '10–15', TRI_PUSHDOWN),
+          slot('u-chest', 'Chest', 'Chest Press', '2–3', '6–10', CHEST_PRESS),
+          slot('u-row', 'Back', 'Horizontal Row', '2–3', '8–12', HORIZONTAL_ROW),
+          slot('u-vpull', 'Back', 'Vertical Pull', '2–3', '8–12', VERTICAL_PULL),
+          slot('u-sh', 'Shoulders', 'Shoulder Press', '2–3', '6–10', SHOULDER_PRESS),
+          slot('u-side', 'Shoulders', 'Side Delts', '2–3', '12–20', SIDE_DELTS),
+          slot('u-bi', 'Biceps', 'Curl', '2–3', '8–12', BICEPS_CURL),
+          slot('u-tri', 'Triceps', 'Pushdown', '2–3', '10–15', TRI_PUSHDOWN),
         ],
       },
       {
@@ -234,12 +258,12 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Lower',
         focus: 'Quads · Hamstrings · Glutes · Calves · Core',
         slots: [
-          slot('l-squat', 'Quads', 'Squat / Main', '3–4', '5–10', SQUAT_MAIN),
-          slot('l-hinge', 'Hamstrings', 'Hinge', '3', '8–12', HAM_HINGE),
-          slot('l-quad', 'Quads', 'Quad Isolation', '3', '12–20', QUAD_ISO),
-          slot('l-ham', 'Hamstrings', 'Hamstring Curl', '3', '10–15', HAM_CURL),
-          slot('l-calf', 'Calves', 'Calves', '4', '12–20', CALVES),
-          slot('l-abs', 'Core', 'Abs', '3', '10–15', ABS),
+          slot('l-squat', 'Quads', 'Squat / Main', '2–3', '5–10', SQUAT_MAIN),
+          slot('l-hinge', 'Hamstrings', 'Hinge', '2–3', '8–12', HAM_HINGE),
+          slot('l-quad', 'Quads', 'Quad Isolation', '2–3', '12–20', QUAD_ISO),
+          slot('l-ham', 'Hamstrings', 'Hamstring Curl', '2–3', '10–15', HAM_CURL),
+          slot('l-calf', 'Calves', 'Calves', '2–3', '12–20', CALVES),
+          slot('l-abs', 'Core', 'Abs', '2–3', '10–15', ABS),
         ],
       },
     ],
@@ -248,19 +272,48 @@ export const GYM_SPLITS: readonly GymSplit[] = [
     id: 'full-body',
     short: 'FB',
     name: 'Full Body',
-    description: 'Hit every major muscle each session. Ideal for 2–3 days a week and beginners.',
+    description:
+      'Start here if new to the gym. Alternate two balanced sessions focused on the main movement patterns.',
     level: 'Beginner · 2–3 days/week',
+    schedule: 'Mon Day A · Thu Day B. If adding a third day, alternate A/B on nonconsecutive days.',
     days: [
       {
         id: 'fb-a',
         name: 'Day A',
         focus: 'Full body',
         slots: [
-          slot('fba-squat', 'Quads', 'Squat', '3', '5–10', SQUAT_MAIN),
-          slot('fba-chest', 'Chest', 'Chest Press', '3', '6–10', CHEST_PRESS),
-          slot('fba-row', 'Back', 'Row', '3', '8–12', HORIZONTAL_ROW),
-          slot('fba-sh', 'Shoulders', 'Shoulder Press', '3', '8–12', SHOULDER_PRESS),
-          slot('fba-calf', 'Calves', 'Calves', '3', '12–20', CALVES),
+          slot('fba-squat', 'Quads', 'Squat', '1–2', '8–12', SQUAT_MAIN, 'Leg Press'),
+          slot(
+            'fba-hinge',
+            'Hips',
+            'Hip hinge',
+            '1–2',
+            '8–12',
+            HAM_HINGE,
+            'Dumbbell Romanian Deadlift',
+          ),
+          slot(
+            'fba-chest',
+            'Chest',
+            'Chest Press',
+            '1–2',
+            '8–12',
+            CHEST_PRESS,
+            'Machine Chest Press',
+          ),
+          slot('fba-row', 'Back', 'Row', '1–2', '8–12', HORIZONTAL_ROW),
+          slot(
+            'fba-sh',
+            'Shoulders',
+            'Shoulder Press',
+            '1–2',
+            '8–12',
+            SHOULDER_PRESS,
+            'Machine Shoulder Press',
+            true,
+          ),
+          slot('fba-calf', 'Calves', 'Calves', '1–2', '10–15', CALVES, undefined, true),
+          slot('fba-core', 'Core', 'Trunk control', '1–2', '6–10', ABS, 'Dead Bug', true),
         ],
       },
       {
@@ -268,11 +321,28 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Day B',
         focus: 'Full body',
         slots: [
-          slot('fbb-hinge', 'Hamstrings', 'Deadlift / Hinge', '3', '5–8', DEADLIFT_HINGE),
-          slot('fbb-chest', 'Chest', 'Incline Press', '3', '8–12', CHEST_INCLINE),
-          slot('fbb-vpull', 'Back', 'Vertical Pull', '3', '8–12', VERTICAL_PULL),
-          slot('fbb-quad', 'Quads', 'Quad Isolation', '3', '10–15', QUAD_ISO),
-          slot('fbb-bi', 'Biceps', 'Curl', '3', '10–15', BICEPS_CURL),
+          slot(
+            'fbb-hinge',
+            'Hamstrings',
+            'Hip hinge',
+            '1–2',
+            '8–12',
+            [...HAM_HINGE, ...DEADLIFT_HINGE],
+            'Dumbbell Romanian Deadlift',
+          ),
+          slot('fbb-chest', 'Chest', 'Incline Press', '1–2', '8–12', CHEST_INCLINE),
+          slot('fbb-vpull', 'Back', 'Vertical Pull', '1–2', '8–12', VERTICAL_PULL),
+          slot(
+            'fbb-quad',
+            'Quads',
+            'Knee-dominant',
+            '1–2',
+            '8–12',
+            [...SQUAT_MAIN, ...QUAD_ISO],
+            'Leg Press',
+          ),
+          slot('fbb-bi', 'Biceps', 'Curl', '1–2', '10–15', BICEPS_CURL, 'Dumbbell Curl', true),
+          slot('fbb-core', 'Core', 'Trunk control', '1–2', '6–10', ABS, 'Plank', true),
         ],
       },
     ],
@@ -281,17 +351,19 @@ export const GYM_SPLITS: readonly GymSplit[] = [
     id: 'bro-split',
     short: 'BRO',
     name: 'Bro Split',
-    description: 'One muscle group per day for maximum focus and volume. Best for 5 days a week.',
-    level: 'Advanced · 5 days/week',
+    description:
+      'A body-part split for experienced lifters who enjoy focused sessions. Not required for progress.',
+    level: 'Experienced · 5 days/week',
+    schedule: 'Mon Chest · Tue Back · Wed Legs · Thu rest · Fri Shoulders · Sat Arms · Sun rest.',
     days: [
       {
         id: 'chest',
         name: 'Chest',
         focus: 'Chest',
         slots: [
-          slot('bro-chest-main', 'Chest', 'Main Press', '4', '6–10', CHEST_PRESS),
-          slot('bro-chest-inc', 'Chest', 'Incline', '3', '8–12', CHEST_INCLINE),
-          slot('bro-chest-iso', 'Chest', 'Isolation', '3', '12–15', CHEST_ISO),
+          slot('bro-chest-main', 'Chest', 'Main Press', '2–3', '6–10', CHEST_PRESS),
+          slot('bro-chest-inc', 'Chest', 'Incline', '2–3', '8–12', CHEST_INCLINE),
+          slot('bro-chest-iso', 'Chest', 'Isolation', '2–3', '12–15', CHEST_ISO),
         ],
       },
       {
@@ -299,10 +371,10 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Back',
         focus: 'Back',
         slots: [
-          slot('bro-back-vert', 'Back', 'Vertical Pull', '4', '6–12', VERTICAL_PULL),
-          slot('bro-back-horiz', 'Back', 'Horizontal Row', '3', '8–12', HORIZONTAL_ROW),
-          slot('bro-back-hinge', 'Back', 'Deadlift / Hinge', '3', '5–8', DEADLIFT_HINGE),
-          slot('bro-back-rear', 'Rear Delts', 'Rear Delts', '3', '15–20', REAR_DELTS),
+          slot('bro-back-vert', 'Back', 'Vertical Pull', '2–3', '6–12', VERTICAL_PULL),
+          slot('bro-back-horiz', 'Back', 'Horizontal Row', '2–3', '8–12', HORIZONTAL_ROW),
+          slot('bro-back-hinge', 'Back', 'Deadlift / Hinge', '2–3', '5–8', DEADLIFT_HINGE),
+          slot('bro-back-rear', 'Rear Delts', 'Rear Delts', '2–3', '15–20', REAR_DELTS),
         ],
       },
       {
@@ -310,10 +382,10 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Legs',
         focus: 'Legs',
         slots: [
-          slot('bro-legs-squat', 'Quads', 'Squat / Main', '4', '5–10', SQUAT_MAIN),
-          slot('bro-legs-hinge', 'Hamstrings', 'Hinge', '3', '8–12', HAM_HINGE),
-          slot('bro-legs-ham', 'Hamstrings', 'Hamstring Curl', '3', '10–15', HAM_CURL),
-          slot('bro-legs-calf', 'Calves', 'Calves', '4', '12–20', CALVES),
+          slot('bro-legs-squat', 'Quads', 'Squat / Main', '2–3', '5–10', SQUAT_MAIN),
+          slot('bro-legs-hinge', 'Hamstrings', 'Hinge', '2–3', '8–12', HAM_HINGE),
+          slot('bro-legs-ham', 'Hamstrings', 'Hamstring Curl', '2–3', '10–15', HAM_CURL),
+          slot('bro-legs-calf', 'Calves', 'Calves', '2–3', '12–20', CALVES),
         ],
       },
       {
@@ -321,9 +393,9 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Shoulders',
         focus: 'Shoulders',
         slots: [
-          slot('bro-sh-press', 'Shoulders', 'Shoulder Press', '4', '6–10', SHOULDER_PRESS),
-          slot('bro-sh-side', 'Shoulders', 'Side Delts', '4', '12–20', SIDE_DELTS),
-          slot('bro-sh-rear', 'Shoulders', 'Rear Delts', '3', '15–20', REAR_DELTS),
+          slot('bro-sh-press', 'Shoulders', 'Shoulder Press', '2–3', '6–10', SHOULDER_PRESS),
+          slot('bro-sh-side', 'Shoulders', 'Side Delts', '2–3', '12–20', SIDE_DELTS),
+          slot('bro-sh-rear', 'Shoulders', 'Rear Delts', '2–3', '15–20', REAR_DELTS),
         ],
       },
       {
@@ -331,10 +403,10 @@ export const GYM_SPLITS: readonly GymSplit[] = [
         name: 'Arms',
         focus: 'Biceps · Triceps',
         slots: [
-          slot('bro-arms-bi', 'Biceps', 'Curl', '3', '8–12', BICEPS_CURL),
-          slot('bro-arms-hammer', 'Biceps', 'Hammer', '3', '10–15', BICEPS_HAMMER),
-          slot('bro-arms-tri-oh', 'Triceps', 'Overhead', '3', '10–15', TRI_OVERHEAD),
-          slot('bro-arms-tri-pd', 'Triceps', 'Pushdown', '3', '10–15', TRI_PUSHDOWN),
+          slot('bro-arms-bi', 'Biceps', 'Curl', '2–3', '8–12', BICEPS_CURL),
+          slot('bro-arms-hammer', 'Biceps', 'Hammer', '2–3', '10–15', BICEPS_HAMMER),
+          slot('bro-arms-tri-oh', 'Triceps', 'Overhead', '2–3', '10–15', TRI_OVERHEAD),
+          slot('bro-arms-tri-pd', 'Triceps', 'Pushdown', '2–3', '10–15', TRI_PUSHDOWN),
         ],
       },
     ],

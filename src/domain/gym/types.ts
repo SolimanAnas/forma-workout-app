@@ -20,6 +20,8 @@ export interface GymSlot {
   options: SlotOption[];
   /** Name of the default/recommended option (falls back to options[0]). */
   recommendedOption?: string;
+  /** Optional accessory; skip if time, recovery or ability calls for it. */
+  optional?: boolean;
 }
 
 export interface GymDay {
@@ -35,5 +37,6 @@ export interface GymSplit {
   name: string;
   description: string;
   level: string;
+  schedule: string;
   days: GymDay[];
 }

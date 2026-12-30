@@ -61,7 +61,10 @@ function renderSplitList(outlet: HTMLElement): void {
           ]),
         ]),
         el('div', { class: 'exercise-item__meta' }, [split.description]),
-        el('div', { class: 'gym-card__level' }, [split.level]),
+        el('div', { class: 'gym-card__level' }, [
+          split.level,
+          ...(split.id === 'full-body' ? [' · Start here'] : []),
+        ]),
         el(
           'div',
           { class: 'gym-card__days' },
@@ -92,6 +95,7 @@ function renderSplitDetail(outlet: HTMLElement, splitId: string): void {
       ]),
       el('div', { class: 'gym-card__level' }, [split.level]),
       el('p', { class: 'exercise-item__meta gym-detail__desc' }, [split.description]),
+      el('p', { class: 'guide-tip' }, [el('strong', {}, ['Example week: ']), split.schedule]),
     ]),
   );
 
@@ -123,7 +127,7 @@ function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): vo
   container.append(
     el('div', { class: 'gym-day__focus' }, [day.focus]),
     el('p', { class: 'gym-session-note' }, [
-      'Suggested checklist, not a prescription. Adjust effort, range and rest to your ability. Extra exercises are session-only.',
+      'Start at the low end. Use a weight you can control with a few reps left. Rest about 1–3 min between sets (longer if needed); build gradually. Accessories are optional. Extra exercises are session-only.',
     ]),
   );
 
@@ -151,8 +155,9 @@ function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): vo
       id: `added-${day.id}-${added.length + 1}`,
       category: 'Extra',
       target: 'Accessory',
-      sets: '3',
+      sets: '1–2',
       reps: '10–15',
+      optional: true,
       options: ACCESSORY_POOL,
     });
     addedSlots.set(listKey, added);
@@ -198,7 +203,7 @@ function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void
 
   const card = el('div', { class: 'card slot' }, [
     el('div', { class: 'slot__head' }, [
-      el('span', { class: 'slot__target' }, [s.target]),
+      el('span', { class: 'slot__target' }, [s.target + (s.optional ? ' · Optional' : '')]),
       indicator,
     ]),
     el('div', { class: 'slot__pick' }, [
@@ -234,7 +239,7 @@ function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void
   if (duplicate) {
     card.append(
       el('div', { class: 'slot__dup-note' }, [
-        `Same region (${selected.region}) as another slot — try a different angle.`,
+        `Similar focus (${selected.region}). Repeating a movement pattern can be useful; choose based on comfort and overall volume.`,
       ]),
     );
   }
@@ -243,8 +248,8 @@ function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void
 
 function prescription(slot: GymSlot, option: SlotOption): string {
   return option.name === 'Plank'
-    ? `${slot.sets} × comfortable hold (seconds)`
-    : `${slot.sets} × ${slot.reps} reps`;
+    ? `${slot.sets} × 10–20 s (or less)`
+    : `${slot.sets} × ${slot.reps} reps${/Split Squat|Lunge|Dead Bug/.test(option.name) ? ' · alternate sides' : ''}`;
 }
 
 function picker(splitId: string, day: GymDay, s: GymSlot, rerender: () => void): HTMLElement {
@@ -301,7 +306,7 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
   container.replaceChildren();
   container.append(
     el('p', { class: 'gym-session-note' }, [
-      'Gym checklist only. It does not record reps, weight or history yet.',
+      'Gym checklist only. Skip optional work as needed; weights and completed sets are not logged.',
     ]),
   );
 
@@ -354,7 +359,9 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
         })(),
         el('div', { class: 'gym-check__body' }, [
           el('div', { class: 'slot__exercise' }, [selected.name]),
-          el('div', { class: 'slot__meta' }, [prescription(s, selected)]),
+          el('div', { class: 'slot__meta' }, [
+            prescription(s, selected) + (s.optional ? ' · Optional' : ''),
+          ]),
         ]),
       ]);
       card.append(row);

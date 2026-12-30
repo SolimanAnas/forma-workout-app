@@ -1,4 +1,6 @@
-import { EXERCISE_DEFINITIONS } from '../../domain/exercise/definitions';
+import { HOME_ROUTINES } from '../../domain/exercise/routines';
+import { getGuide } from '../../domain/exercise/howto';
+import { EXERCISE_DEFINITIONS, getExerciseById } from '../../domain/exercise/definitions';
 import type { ExerciseCategory, ExerciseDefinition } from '../../domain/exercise/types';
 import { exerciseEmoji, exerciseImage } from '../exercise-image';
 import { icon } from '../icons';
@@ -72,7 +74,7 @@ export function renderWorkout(outlet: HTMLElement): void {
       ex,
       li,
       haystack:
-        `${ex.name} ${ex.category} ${[...ex.muscleGroups.primary, ...ex.muscleGroups.secondary].join(' ')}`.toLowerCase(),
+        `${ex.name} ${getGuide(ex.id)?.equipment ?? ''} ${ex.category} ${[...ex.muscleGroups.primary, ...ex.muscleGroups.secondary].join(' ')}`.toLowerCase(),
     };
   });
   grid.append(...items.map((i) => i.li));
@@ -119,7 +121,45 @@ export function renderWorkout(outlet: HTMLElement): void {
     apply();
   });
 
-  view.append(el('div', { class: 'library-tools' }, [searchBox, filterBar]), grid, empty, status);
+  view.append(
+    el('details', { class: 'card routine-list' }, [
+      el('summary', { class: 'routine-list__summary' }, ['Start with a routine']),
+      el('p', { class: 'exercise-item__meta' }, [
+        'Choose a movement, complete what feels comfortable, rest, then return to the list. These are starter ideas, not a timed circuit.',
+      ]),
+      ...HOME_ROUTINES.map((routine) =>
+        el('div', { class: 'routine' }, [
+          el('h3', {}, [routine.name]),
+          el('p', { class: 'exercise-item__meta' }, [routine.description]),
+          el(
+            'ol',
+            { class: 'routine__steps' },
+            routine.movements.map(({ id, target }) => {
+              const exercise = getExerciseById(id)!;
+              return el('li', {}, [
+                el('a', { href: `#/exercise/${id}?target=${target}` }, [
+                  exercise.name,
+                  el('span', { class: 'exercise-item__meta' }, [
+                    `${target} ${exercise.type === 'duration' ? 's' : 'reps'}${id === 'side-plank' ? ' per side' : ''}`,
+                  ]),
+                ]),
+              ]);
+            }),
+          ),
+        ]),
+      ),
+    ]),
+    el('div', { class: 'library-tools' }, [searchBox, filterBar]),
+    grid,
+    empty,
+    status,
+    el('details', { class: 'card routine-list' }, [
+      el('summary', { class: 'routine-list__summary' }, ['Training safely']),
+      el('p', { class: 'guide-tip' }, [
+        'General fitness for healthy adults. Start gradually, warm up before harder efforts, use a comfortable range and rest as needed. Seek professional advice if you have an injury, medical condition, recent surgery, pregnancy or uncertainty about exercise suitability. Stop if you feel pain or unwell; seek urgent help for chest pain, fainting or severe breathing difficulty.',
+      ]),
+    ]),
+  );
   apply();
   outlet.append(view);
 }
@@ -146,7 +186,9 @@ function pickCard(ex: ExerciseDefinition): HTMLElement {
     el('span', { class: 'pick-btn__meta' }, [muscleList(ex.muscleGroups.primary)]),
     el('div', { class: 'pick-btn__footer' }, [
       difficultyMeter(ex.difficulty),
-      el('span', { class: 'pick-btn__kind' }, [ex.type === 'duration' ? 'Timer' : 'Reps']),
+      el('span', { class: 'pick-btn__kind' }, [
+        ex.type === 'duration' ? 'Timer' : ex.detectionProfile === null ? 'Manual' : 'Reps',
+      ]),
     ]),
   ]);
 }

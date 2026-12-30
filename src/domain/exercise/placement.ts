@@ -8,6 +8,13 @@ export interface PlacementConfig {
 }
 
 export const PLACEMENTS: Record<string, PlacementConfig> = {
+  'manual-count': {
+    id: 'manual-count',
+    title: 'Manual counting',
+    steps: [
+      'Keep the phone on a stable surface. Enter your completed reps between movements or sets.',
+    ],
+  },
   'floor-in-front': {
     id: 'floor-in-front',
     title: 'Place the phone on the floor',
@@ -18,7 +25,7 @@ export const PLACEMENTS: Record<string, PlacementConfig> = {
     id: 'upper-arm',
     title: 'Strap the phone to your upper arm',
     steps: [
-      'Use an armband on your upper arm (or a snug sleeve pocket).',
+      'Use a secure upper-arm band that does not restrict movement.',
       'This lets the phone move with each rep; the count is an estimate.',
       'On the floor the phone can’t detect push-ups — use the armband, or tap to count.',
     ],
@@ -28,13 +35,16 @@ export const PLACEMENTS: Record<string, PlacementConfig> = {
     title: 'Secure the phone at your thigh',
     steps: [
       'Secure the phone in a snug, closed pocket or a suitable thigh strap.',
-      'Screen against your leg.',
+      'Keep it secure without restricting movement. If the phone can slip, count manually.',
     ],
   },
   'chest-strap-or-hold': {
     id: 'chest-strap-or-hold',
-    title: 'Hold the phone to your chest',
-    steps: ['Hold the phone flat against your upper chest.', 'Or use a chest strap.'],
+    title: 'Secure the phone to your chest',
+    steps: [
+      'Use a secure chest mount only if it does not restrict movement or breathing.',
+      'If a suitable mount is not available, use manual counting on a stable surface.',
+    ],
   },
   'pocket-or-armband': {
     id: 'pocket-or-armband',

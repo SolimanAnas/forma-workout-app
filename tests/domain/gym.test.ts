@@ -56,6 +56,20 @@ describe('gym splits', () => {
     }
   });
 
+  it('provides optional beginner accessories and recovery schedules', () => {
+    for (const split of GYM_SPLITS) {
+      expect(split.schedule).toBeTruthy();
+      for (const day of split.days)
+        for (const s of day.slots) {
+          if (s.recommendedOption)
+            expect(s.options.some((o) => o.name === s.recommendedOption)).toBe(true);
+          expect(new Set(s.options.map((o) => o.name)).size).toBe(s.options.length);
+        }
+    }
+    const beginner = getGymSplit('full-body')!;
+    expect(beginner.days.every((d) => d.slots.some((s) => s.optional))).toBe(true);
+    expect(beginner.days.every((d) => d.slots.every((s) => s.sets === '1–2'))).toBe(true);
+  });
   it('looks up a split by id', () => {
     expect(getGymSplit('ppl')?.short).toBe('PPL');
     expect(getGymSplit('nope')).toBeUndefined();

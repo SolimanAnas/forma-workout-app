@@ -2,7 +2,7 @@
 export const COACH = {
   getReady: (): string => 'Get ready',
   start: (): string => 'Start',
-  goodRep: (): string => 'Good rep',
+  goodRep: (): string => 'Rep recorded',
   halfway: (): string => 'Halfway',
   repsLeft: (n: number): string => (n === 1 ? 'One more' : `${n} more`),
   setComplete: (): string => 'Set complete',

@@ -1,5 +1,11 @@
 /** Emoji glyphs per exercise — fallback if the mascot image fails to load. */
 export const EXERCISE_ICONS: Record<string, string> = {
+  'wall-pushup': '💪',
+  'chair-squat': '🪑',
+  'glute-bridge': '🦵',
+  'reverse-lunge': '🦵',
+  'bird-dog': '🧘',
+  'dead-bug': '🧘',
   pushup: '💪',
   squat: '🦵',
   situp: '🌀',

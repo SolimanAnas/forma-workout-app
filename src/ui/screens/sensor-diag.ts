@@ -51,7 +51,11 @@ function cameraSection(outlet: HTMLElement): HTMLElement {
   ]);
 
   if (!cameraSupported()) {
-    card.append(el('div', { class: 'exercise-item__meta' }, ['Camera unavailable (needs HTTPS + a front camera).']));
+    card.append(
+      el('div', { class: 'exercise-item__meta' }, [
+        'Camera unavailable (needs HTTPS + a front camera).',
+      ]),
+    );
     return card;
   }
 
@@ -126,7 +130,7 @@ function recorderSection(outlet: HTMLElement): HTMLElement {
   ]);
 
   const exercise = el('select', { 'aria-label': 'Exercise to record' }) as HTMLSelectElement;
-  for (const ex of EXERCISE_DEFINITIONS) {
+  for (const ex of EXERCISE_DEFINITIONS.filter((e) => e.detectionProfile !== null)) {
     exercise.append(el('option', { value: ex.id }, [ex.name]));
   }
   card.append(row('Exercise', exercise));

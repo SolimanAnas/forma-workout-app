@@ -40,7 +40,7 @@ for (const { name, width, height } of sizes) {
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         await noPageOverflow(page);
         if (route === 'workout') {
-          await expect(page.locator('.pick-btn')).toHaveCount(18);
+          await expect(page.locator('.pick-btn')).toHaveCount(24);
         }
         if (route === 'calendar' && themeIndex === 0) {
           const titleInput = page.getByRole('textbox', { name: 'Workout name' });
@@ -142,4 +142,33 @@ test('motion taps are inert, explicit manual mode counts, and wake lock releases
   await stage.click();
   await expect(page.getByRole('heading', { name: 'Workout complete' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-wake', 'released');
+});
+
+test('beginner routine opens a manual-only exercise with the suggested target', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/workout', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Start with a routine', { exact: true }).click();
+  await page
+    .locator('.routine')
+    .first()
+    .getByRole('link', { name: /Chair Sit-to-Stand/ })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Chair Sit-to-Stand', level: 1 })).toBeVisible();
+  await expect(page.locator('.guide-summary')).toContainText('Manual reps');
+  await expect(page.locator('.exercise-guide')).toContainText('Make it easier:');
+  await expect(page.locator('#x-target-reps')).toHaveValue('5');
+  await expect(page.locator('.placement-steps')).toHaveCount(0);
+  await expect(page.locator('.guide-art')).toHaveJSProperty('complete', true);
+  await noPageOverflow(page);
+  await page
+    .locator('.pwa-banner button')
+    .click({ timeout: 1500 })
+    .catch(() => {});
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  await expect(page.locator('.workout__mode')).toContainText('Manual reps');
+  const stage = page.locator('.workout__stage.tappable');
+  for (let i = 0; i < 5; i++) await stage.click();
+  await expect(page.getByRole('heading', { name: 'Workout complete' })).toBeVisible();
 });
