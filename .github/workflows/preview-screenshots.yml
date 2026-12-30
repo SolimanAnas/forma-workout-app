@@ -1,0 +1,38 @@
+name: Forma PR screenshots
+on:
+  push:
+    branches: [preview/forma-content-screenshots]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Capture the exact built app
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/forma-preview.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4173/forma-workout-app/ >/dev/null && break; sleep 1; done
+          node scripts/capture-forma-preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forma-content-screenshots
+          path: screenshots/
+          retention-days: 7
+      - name: Export screenshot bytes for delivery
+        run: |
+          for file in screenshots/*.jpg; do
+            echo "FORMA_SCREENSHOT_BEGIN $(basename "$file")"
+            base64 -w 2000 "$file"
+            echo "FORMA_SCREENSHOT_END $(basename "$file")"
+          done
