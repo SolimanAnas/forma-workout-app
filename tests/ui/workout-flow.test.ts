@@ -8,6 +8,7 @@ import { renderActiveWorkout } from '../../src/ui/screens/active-workout';
 import { setPendingLaunch, takePendingLaunch } from '../../src/app/workout-context';
 import { setState } from '../../src/app/state';
 import { listWorkouts } from '../../src/data/workouts';
+import { setSetting } from '../../src/data/settings';
 
 function outlet(): HTMLElement {
   const el = document.createElement('main');
@@ -240,6 +241,16 @@ describe('content-first exercise library', () => {
       exerciseId: 'wall-pushup',
       free: { targetReps: 8 },
     });
+  });
+  it('explains manual-only counting without blaming the device', async () => {
+    await setSetting('tapToCount', false);
+    const o = outlet();
+    setPendingLaunch({ mode: 'free', exerciseId: 'wall-pushup', free: { targetReps: 8 } });
+    await renderActiveWorkout(o);
+    const note = o.querySelector('.workout__note')?.textContent;
+    expect(note).toBe('This exercise is counted manually. Add reps with the button.');
+    o.replaceChildren();
+    window.dispatchEvent(new Event('hashchange'));
   });
   it('keeps exercise-specific targets instead of copying an unrelated movement', () => {
     const o = outlet();
