@@ -243,15 +243,15 @@ export const GUIDES: Record<string, ExerciseGuide> = {
   ),
   'dead-bug': guide(
     'Mat',
-    'Trunk control with moving limbs',
+    'Trunk control with moving legs',
     [
       'Lie on your back, arms pointing up, knees bent above hips.',
-      'Slowly reach one arm back and opposite heel forward while keeping your trunk steady.',
-      'Return to start and switch sides.',
+      'Keep both arms up and slowly extend one leg low while keeping your trunk steady.',
+      'Bend that knee back over your hip, then switch legs.',
     ],
     'Stop the reach before your lower back arches or you lose control.',
-    'Keep both arms pointing up and alternate heel taps or short leg reaches; keep your head relaxed on the mat.',
-    'One reach and return per side; alternate.',
+    'Use alternating heel taps or shorter leg reaches; keep your head relaxed on the mat.',
+    'One leg extension and return per side; alternate.',
     6,
   ),
   'jumping-jack': guide(

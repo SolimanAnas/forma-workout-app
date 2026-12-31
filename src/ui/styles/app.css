@@ -1357,25 +1357,6 @@ input.check:checked::after {
 .ex-hero__meta .tag {
   margin: 0;
 }
-.ex-poster-wrap {
-  margin: 0 0 var(--space-4);
-}
-.ex-poster {
-  width: 100%;
-  max-height: min(38vh, 340px);
-  object-fit: cover;
-  object-position: center 35%;
-  display: block;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-2);
-}
-.ex-poster--fallback {
-  aspect-ratio: 16 / 10;
-  display: grid;
-  place-items: center;
-  font-size: 5rem;
-}
 .setup-card .card-head {
   margin-bottom: var(--space-3);
 }
@@ -2535,13 +2516,6 @@ body:has(.is-focus-mode) .toast-region {
   font-size: 0.72rem;
   font-weight: 700;
 }
-.ex-poster {
-  width: 100%;
-  height: auto;
-  max-height: 50dvh;
-  object-fit: contain;
-  object-position: center;
-}
 .segmented {
   grid-auto-columns: minmax(0, 1fr);
 }
@@ -2744,7 +2718,7 @@ body:has(.is-focus-mode) .toast-region {
   width: 76px;
   height: 76px;
   object-fit: contain;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   background: var(--color-surface-2);
 }
 .guide-summary__copy {
@@ -2797,6 +2771,11 @@ body:has(.is-focus-mode) .toast-region {
   flex-basis: 116px;
   width: 116px;
   height: 116px;
+}
+.guide-art--emoji {
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
 }
 @media (max-width: 375px) {
   .guide-art--photo {
@@ -2875,6 +2854,9 @@ body:has(.is-focus-mode) .toast-region {
   justify-self: center;
   border-radius: 16px;
   background: #f4f5ef;
+}
+.demo__frame.is-loading {
+  object-position: -999px;
 }
 .demo__count {
   font-variant-numeric: tabular-nums;
@@ -2984,6 +2966,9 @@ body:has(.is-focus-mode) .toast-region {
   box-shadow: var(--shadow-lg);
   overflow: auto;
   overscroll-behavior: contain;
+}
+html:has(.gym-guide[open]) {
+  overflow: hidden;
 }
 .gym-guide::backdrop {
   background: rgba(8, 12, 15, 0.75);

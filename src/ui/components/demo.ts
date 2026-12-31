@@ -4,7 +4,7 @@ import { demonstrations } from '../demonstrations';
 export function demo(id: string, name: string, embedded = false): HTMLElement[] {
   const steps = demonstrations.get(id) ?? [];
   if (!steps.length) return [];
-  const disclosure = embedded ? undefined : el('details', { class: 'demo card', open: true });
+  const disclosure = embedded ? undefined : el('details', { class: 'demo card' });
   const box = disclosure ?? el('div', { class: 'demo' });
   if (disclosure) {
     disclosure.append(
@@ -55,6 +55,7 @@ export function demo(id: string, name: string, embedded = false): HTMLElement[] 
     panel.append(views);
   }
   panel.append(image, el('div', { class: 'demo__copy' }, [status, actions]));
+  image.onload = () => image.classList.remove('is-loading');
   let index = 0;
   function stop() {
     window.clearInterval(timer);
@@ -62,10 +63,15 @@ export function demo(id: string, name: string, embedded = false): HTMLElement[] 
     play.textContent = 'Play';
     status.setAttribute('aria-live', 'polite');
   }
+  const frameUrl = (i: number): string =>
+    import.meta.env.BASE_URL + 'demos/' + id + '/' + angle + (i + 1) + '.webp';
   function show(i: number) {
     index = i;
     image.hidden = false;
-    image.src = import.meta.env.BASE_URL + 'demos/' + id + '/' + angle + (index + 1) + '.webp';
+    image.src = frameUrl(index);
+    // Never leave the previous pose under the new caption while a frame is still loading.
+    image.classList.toggle('is-loading', !image.complete);
+    new Image().src = frameUrl((index + 1) % steps.length);
     count.textContent = 'Step ' + (index + 1) + '/' + steps.length;
     caption.textContent = steps[index];
     prev.disabled = index === 0;

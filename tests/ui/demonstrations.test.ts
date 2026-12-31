@@ -27,6 +27,9 @@ it('starts paused, steps in order, loops only by request and stops after navigat
   vi.useFakeTimers();
   const [box] = demo('burpee', 'Burpee');
   document.body.append(box);
+  expect(box.querySelector('img')).toBeNull();
+  (box as HTMLDetailsElement).open = true;
+  box.dispatchEvent(new Event('toggle'));
   const [prev, play, next] = box.querySelectorAll('button');
   const image = box.querySelector('img')!;
   vi.advanceTimersByTime(4000);

@@ -21,7 +21,7 @@ app estimates repetitions from movement when supported, provides manual counting
 | 6 · Coach & no-touch (speech/audio/vibration, countdown, cues)                 | ✅                             |
 | 7 · QA & deploy (unit + e2e tests, a11y, docs, GH Pages)                       | ⏳ device verification pending |
 
-**193 unit/integration tests (Vitest) pass locally; 17 E2E cases (Playwright/Chromium) are configured.** Real-device sensor accuracy
+**199 unit/integration tests (Vitest) pass locally; 25 E2E cases (Playwright/Chromium) are configured.** Real-device sensor accuracy
 is validated against synthetic fixtures only; on-device verification is outstanding (needs a phone).
 
 ## Features

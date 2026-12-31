@@ -74,12 +74,7 @@ function openGymGuide(button: HTMLButtonElement, option: SlotOption, meta: strin
     image.onerror = () => image.remove();
     if (id) {
       image.src = exerciseImage(id);
-      body.append(
-        image,
-        el('p', { class: 'gym-guide__note' }, [
-          'Reference image · step-by-step images not yet available',
-        ]),
-      );
+      body.append(image);
     }
     const cues = GYM_TECHNIQUE.get(option.name) ?? getHowto(id);
     body.append(
@@ -94,9 +89,26 @@ function openGymGuide(button: HTMLButtonElement, option: SlotOption, meta: strin
     el('p', { class: 'gym-guide__note' }, ['Use controlled movement and a comfortable range.']),
   );
   close.onclick = () => dialog.close();
+  dialog.addEventListener('click', (event) => {
+    const box = dialog.getBoundingClientRect();
+    const inside =
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
+    if (event.target === dialog && !inside) dialog.close();
+  });
+  // Give the guide its own history entry so Back closes it instead of leaving the gym screen.
+  let leftByHistory = false;
+  const onPopState = (): void => {
+    leftByHistory = true;
+    dialog.close();
+  };
   dialog.addEventListener(
     'close',
     () => {
+      window.removeEventListener('popstate', onPopState);
+      if (!leftByHistory) window.history.back();
       dialog.remove();
       if (button.isConnected) button.focus({ preventScroll: true });
     },
@@ -105,4 +117,6 @@ function openGymGuide(button: HTMLButtonElement, option: SlotOption, meta: strin
   // Keep the dialog within the route so navigation also removes it and stops playback.
   (button.closest('.route-view') ?? document.body).append(dialog);
   dialog.showModal();
+  window.history.pushState({ gymGuide: true }, '');
+  window.addEventListener('popstate', onPopState);
 }

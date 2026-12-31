@@ -1,6 +1,6 @@
 # Forma exercise demonstrations
 
-Open **Step by step** on a home exercise or **Exercise steps** on a gym search result or selected slot. Previous and Next stop playback. Play advances every three seconds. Reduced motion keeps the manual controls and hides Play. During a workout the viewer is absent.
+Open **Step by step** on a home exercise, or tap a gym exercise name or thumbnail to open its guide. Previous and Next stop playback. Play advances every three seconds. Reduced motion keeps the manual controls and hides Play. During a workout the viewer is absent.
 
 Sequences link to complete Chromium captures in step order; the two corrected rows instead show labeled contact sheets of the exact replacement assets (not browser captures). All captions are HTML. The 416 × 416 transparent WebPs in `public/demos` use the same ID as their gallery artwork. Only the individual frames enter the offline cache.
 
