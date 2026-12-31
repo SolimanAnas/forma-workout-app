@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'prompt',
+      includeManifestIcons: false,
       // Take control of the page as soon as the SW activates so the app is offline-capable
       // on the next navigation (offline-first, spec §31). Updates still require a user prompt.
       workbox: {
@@ -14,22 +15,8 @@ export default defineConfig({
         skipWaiting: false,
         // App shell + the self-hosted UI font (so typography is identical offline).
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
-        // Detail-page posters are large and only viewed on demand — keep them out of the install
-        // precache and cache them at runtime (offline after first view) to keep first load light.
-        globIgnores: ['**/exercises/*-poster.webp'],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) =>
-              url.origin === self.location.origin &&
-              url.pathname.startsWith('/forma-workout-app/exercises/') &&
-              url.pathname.endsWith('-poster.webp'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'forma-exercise-posters-v1',
-              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 60 },
-            },
-          },
-        ],
+        // Install-only icons are fetched by the browser when needed; the app itself shows only 192px.
+        globIgnores: ['**/icons/!(icon-192x192).png'],
       },
       // App shell precache; user data (IndexedDB) is intentionally NOT cached here.
       manifest: {
