@@ -1,3 +1,4 @@
+import { demo } from '../components/demo';
 import { ACCESSORY_POOL, GYM_SPLITS, getGymSplit } from '../../domain/gym/splits';
 import type { GymDay, GymSlot, SlotOption } from '../../domain/gym/types';
 import { clearGymSelections, loadGymSelections, saveGymSelection } from '../../data/gym-selections';
@@ -210,6 +211,7 @@ function renderSplitList(outlet: HTMLElement): void {
               el('div', { class: 'slot__meta' }, [option.region]),
             ]),
           ]),
+          ...demo(GYM_IMAGES.get(option.name) ?? '', option.name, true),
           el(
             'div',
             { class: 'gym-result__links' },
@@ -401,6 +403,7 @@ function slotCard(
     ]),
   ]);
 
+  card.append(...demo(GYM_IMAGES.get(selected.name) ?? '', selected.name, true));
   const changeBtn = el(
     'button',
     {

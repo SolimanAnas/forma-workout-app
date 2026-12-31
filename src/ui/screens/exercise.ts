@@ -1,3 +1,4 @@
+import { demo } from '../components/demo';
 import { getState } from '../../app/state';
 import { getExerciseById } from '../../domain/exercise/definitions';
 import { getDetectionProfile } from '../../domain/exercise/detection-profiles';
@@ -112,6 +113,7 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
         ]),
       ]),
     );
+    view.append(...demo(exercise.id, exercise.name));
     const list = el(
       'ol',
       { class: 'howto' },

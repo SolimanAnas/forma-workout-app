@@ -62,3 +62,10 @@ See [content audit](docs/content-audit.md) for the exercise-library and gym-prog
 - [x] Replace individual motion peaks with complete-cycle gating across all 16 motion exercises; stop partial cycles at rest and interruptions. Phone-specific validation remains outstanding.
 
 - [x] Gym search: deduplicated exercise and muscle catalogue with compatible day links, live slot-option filters, and explicit selection. No storage/schema change.
+
+## Step-by-step demonstrations
+
+- Added [21 demonstration sequences with screenshots and movement references](docs/demonstrations/README.md). The eight home guides have 33 steps and 37 frames. Dead Bug offers front and side views of all four steps. Changing angles pauses playback and preserves the current step. Refined Jump Rope rope path and Romanian Deadlift hip hinge after visual review. The 13 gym movements have 39 frames across the four deadlift variations, Good Morning, supported leg work, hip thrust, the three cable fly directions, face pull and T-bar row.
+- Existing gallery art stays in place. The viewer uses manual Previous and Next controls with captions and a step indicator. Playback starts only on request, advances every three seconds and is unavailable with reduced motion. Gym results and selected slots load the viewer on expansion. Active counting and the gym checklist do not mount it.
+- The 76 transparent WebPs add 1,703,646 bytes. Production precache increased from 124 entries at 3,432.97 KiB to 200 at 5,104.20 KiB. Screenshots, corrected-frame contact sheets and source sheets stay outside the runtime cache.
+- Checked 320 × 640 and 390 × 844 portrait, 672 × 800 foldable and 844 × 390 landscape in Chromium. Verified step order, keyboard navigation, reduced motion, search preservation and offline decoding after service worker activation. Preserve the existing independent trainer and physical-device review before release.
