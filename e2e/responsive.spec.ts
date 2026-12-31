@@ -275,3 +275,41 @@ for (const { id, peak } of [
     await expect(page.getByRole('heading', { name: 'Workout complete' })).toBeVisible();
   });
 }
+
+test('gym catalogue search opens a compatible training day and filters the picker', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/gym', { waitUntil: 'domcontentloaded' });
+  const field = page.getByRole('searchbox', { name: 'Search gym exercises' });
+  await field.fill('trap bar deadlift');
+  await expect(page.locator('.gym-result')).toHaveCount(1);
+  await expect(page.locator('.gym-grid')).toBeHidden();
+  await noPageOverflow(page);
+  await page.getByRole('link', { name: 'Trap-Bar Deadlift in PPL · Pull' }).click();
+  await expect(page.getByRole('button', { name: 'Pull', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const picker = page.locator('.slot-picker');
+  await expect(picker).toHaveCount(1);
+  await expect(picker.locator('.opt:visible')).toHaveCount(1);
+  await expect(picker.locator('.opt:visible')).toContainText('Trap-Bar Deadlift');
+  const search = picker.getByRole('searchbox');
+  await search.fill('rack');
+  await expect(picker.locator('.opt:visible')).toHaveCount(1);
+  await expect(picker.locator('.opt:visible')).toContainText('Rack Pull');
+  await noPageOverflow(page);
+  await search.fill('no match');
+  await expect(picker.getByText('No matching options')).toBeVisible();
+  await search.fill('rack');
+  await picker.locator('.opt:visible').click();
+  await expect(page.locator('.slot__exercise', { hasText: 'Rack Pull' })).toBeVisible();
+  await page.getByRole('link', { name: 'All splits' }).click();
+  await expect(field).toHaveValue('trap bar deadlift');
+  await field.fill('no match');
+  await expect(page.getByText('No gym exercises match')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page.locator('.gym-card:visible')).toHaveCount(4);
+  await noPageOverflow(page);
+});

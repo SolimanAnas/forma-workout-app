@@ -91,6 +91,59 @@ describe('screen render smoke tests (jsdom)', () => {
     expect(o.querySelector('a.gym-card')?.getAttribute('href')).toBe(`#/gym/${GYM_SPLITS[0].id}`);
   });
 
+  it('Gym search finds unique exercises by name or muscle and clears to splits', () => {
+    const o = outlet();
+    renderGym(o);
+    const search = o.querySelector<HTMLInputElement>('input[aria-label="Search gym exercises"]')!;
+    const find = (query: string): void => {
+      search.value = query;
+      search.dispatchEvent(new Event('input'));
+    };
+    find('trap bar deadlift');
+    expect(o.querySelectorAll('.gym-result')).toHaveLength(1);
+    expect(o.querySelector('.gym-result .slot__exercise')?.textContent).toBe('Trap-Bar Deadlift');
+    expect(o.querySelector('.gym-result a')?.getAttribute('href')).toContain(
+      'exercise=Trap-Bar+Deadlift',
+    );
+    expect(o.querySelector<HTMLElement>('.gym-grid')?.hidden).toBe(true);
+    find('hamstrings');
+    expect(
+      [...o.querySelectorAll('.gym-result .slot__exercise')].map((n) => n.textContent),
+    ).toContain('Lying Leg Curl');
+    find('nonexistent');
+    expect(o.querySelectorAll('.gym-result')).toHaveLength(0);
+    o.querySelector<HTMLButtonElement>('.empty-state button')?.click();
+    expect(o.querySelector<HTMLElement>('.gym-grid')?.hidden).toBe(false);
+    expect(search.value).toBe('');
+  });
+
+  it('Gym picker filters by equipment and region without changing selected exercise', () => {
+    const o = outlet();
+    renderGym(o, 'ppl');
+    const firstSlot = o.querySelector<HTMLElement>('.slot')!;
+    const selected = firstSlot.querySelector('.slot__exercise')?.textContent;
+    firstSlot.querySelector<HTMLButtonElement>('.slot__change')?.click();
+    const search = firstSlot.querySelector<HTMLInputElement>('input[type="search"]')!;
+    search.value = 'dumbbell';
+    search.dispatchEvent(new Event('input'));
+    const visible = [...firstSlot.querySelectorAll<HTMLButtonElement>('.opt')].filter(
+      (b) => !b.hidden,
+    );
+    expect(visible.length).toBe(2);
+    expect(visible.every((b) => b.textContent?.includes('Dumbbell'))).toBe(true);
+    expect(firstSlot.querySelector('.slot__exercise')?.textContent).toBe(selected);
+    search.value = 'no such equipment';
+    search.dispatchEvent(new Event('input'));
+    expect(firstSlot.querySelector<HTMLElement>('.slot-picker [role="status"]')?.hidden).toBe(
+      false,
+    );
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    expect([...firstSlot.querySelectorAll<HTMLButtonElement>('.opt')].every((b) => !b.hidden)).toBe(
+      true,
+    );
+  });
+
   it('Gym split detail renders day tabs, category groups, and slots', () => {
     const o = outlet();
     renderGym(o, 'ppl');
