@@ -16,6 +16,9 @@ export function demo(id: string, name: string, embedded = false): HTMLElement[] 
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const panel = el('div', { class: 'demo__panel' });
   const image = el('img', { class: 'demo__frame', alt: '', width: 416, height: 416 });
+  const fallback = el('p', { class: 'guide-image-fallback', role: 'status', hidden: true }, [
+    'Illustration unavailable. Follow the written step.',
+  ]);
   const count = el('strong', { class: 'demo__count' });
   const caption = el('p', { class: 'demo__caption' });
   const status = el('div', { 'aria-live': 'polite', 'aria-atomic': 'true' }, [count, caption]);
@@ -54,7 +57,7 @@ export function demo(id: string, name: string, embedded = false): HTMLElement[] 
     }
     panel.append(views);
   }
-  panel.append(image, el('div', { class: 'demo__copy' }, [status, actions]));
+  panel.append(image, fallback, el('div', { class: 'demo__copy' }, [status, actions]));
   image.onload = () => image.classList.remove('is-loading');
   let index = 0;
   function stop() {
@@ -68,6 +71,7 @@ export function demo(id: string, name: string, embedded = false): HTMLElement[] 
   function show(i: number) {
     index = i;
     image.hidden = false;
+    fallback.hidden = true;
     image.src = frameUrl(index);
     // Never leave the previous pose under the new caption while a frame is still loading.
     image.classList.toggle('is-loading', !image.complete);
@@ -80,6 +84,8 @@ export function demo(id: string, name: string, embedded = false): HTMLElement[] 
   image.onerror = () => {
     stop();
     image.hidden = true;
+    image.classList.remove('is-loading');
+    fallback.hidden = false;
   };
   prev.onclick = () => {
     stop();

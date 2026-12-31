@@ -3054,3 +3054,19 @@ html:has(.gym-guide[open]) {
 .gym-check input.check {
   margin: 0;
 }
+
+/* Keep the caption and navigation usable if an illustration cannot be decoded. */
+.guide-image-fallback {
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 12px;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.guide-image-fallback[hidden],
+.demo__frame[hidden],
+.gym-guide__reference[hidden] {
+  display: none;
+}
