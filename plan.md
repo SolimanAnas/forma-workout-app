@@ -60,3 +60,5 @@ Verify exact source with typecheck, unit, lint, build; browser CI with desktop a
 See [content audit](docs/content-audit.md) for the exercise-library and gym-program changes, references, exclusions, and remaining independent technique review. Original exercise IDs and storage schema remain unchanged.
 
 - [x] Replace individual motion peaks with complete-cycle gating across all 16 motion exercises; stop partial cycles at rest and interruptions. Phone-specific validation remains outstanding.
+
+- [x] Gym search: deduplicated exercise and muscle catalogue with compatible day links, live slot-option filters, and explicit selection. No storage/schema change.

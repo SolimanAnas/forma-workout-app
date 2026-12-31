@@ -2796,3 +2796,29 @@ body:has(.is-focus-mode) .toast-region {
     height: 96px;
   }
 }
+
+/* Gym catalogue and slot search share the exercise-library search field. */
+.gym-search-results {
+  display: grid;
+  gap: var(--space-2);
+}
+.gym-grid[hidden],
+.gym-search-results[hidden],
+.slot-picker [hidden] {
+  display: none;
+}
+.gym-result {
+  margin: 0;
+  min-width: 0;
+}
+.gym-result__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+.gym-result__links .slot__change {
+  text-decoration: none;
+  max-width: 100%;
+  white-space: normal;
+}

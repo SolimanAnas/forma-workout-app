@@ -47,6 +47,74 @@ function daySlots(splitId: string, day: GymDay): GymSlot[] {
 }
 
 // ── Split list ──
+// Search is session-only and never changes a saved exercise until the user selects it.
+let gymQuery = '';
+const normalizeSearch = (value: string): string =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+function matchesQuery(haystack: string, query: string): boolean {
+  const normalized = normalizeSearch(haystack);
+  return normalizeSearch(query)
+    .split(' ')
+    .every((word) => normalized.includes(word));
+}
+
+function searchField(label: string, placeholder: string): HTMLInputElement {
+  return el('input', {
+    class: 'search__input',
+    type: 'search',
+    placeholder,
+    'aria-label': label,
+    autocomplete: 'off',
+    enterkeyhint: 'search',
+  });
+}
+
+function searchBox(input: HTMLInputElement): HTMLElement {
+  return el('label', { class: 'search' }, [icon('search', 18, 'icon search__icon'), input]);
+}
+
+interface GymSearchEntry {
+  option: SlotOption;
+  tags: Set<string>;
+  locations: Map<string, { label: string; href: string }>;
+}
+
+function gymCatalog(): GymSearchEntry[] {
+  const entries = new Map<string, GymSearchEntry>();
+  for (const split of GYM_SPLITS) {
+    for (const day of split.days) {
+      for (const slot of day.slots) {
+        for (const option of slot.options) {
+          let entry = entries.get(option.name);
+          if (!entry) {
+            entry = { option, tags: new Set(), locations: new Map() };
+            entries.set(option.name, entry);
+          }
+          entry.tags.add(option.region);
+          entry.tags.add(slot.category);
+          // One compatible slot per day: the link opens its picker but does not save a selection.
+          const location = split.id + ':' + day.id;
+          if (!entry.locations.has(location)) {
+            const params = new URLSearchParams({
+              day: day.id,
+              slot: slot.id,
+              exercise: option.name,
+            });
+            entry.locations.set(location, {
+              label: split.short + ' · ' + day.name,
+              href: '#/gym/' + split.id + '?' + params.toString(),
+            });
+          }
+        }
+      }
+    }
+  }
+  return [...entries.values()].sort((a, b) => a.option.name.localeCompare(b.option.name));
+}
+
 function renderSplitList(outlet: HTMLElement): void {
   const view = screen('Gym', 'Pick a training split, then tailor each day to your equipment.');
   const grid = el('div', { class: 'gym-grid' });
@@ -73,7 +141,71 @@ function renderSplitList(outlet: HTMLElement): void {
       ]),
     );
   }
-  view.append(grid);
+  const search = searchField('Search gym exercises', 'Search exercises or muscles');
+  search.value = gymQuery;
+  const results = el('div', { class: 'gym-search-results', 'aria-label': 'Gym exercises' });
+  const status = el('p', { class: 'sr-only', role: 'status' });
+  const catalog = gymCatalog();
+  const apply = (): void => {
+    const hasQuery = gymQuery.trim().length > 0;
+    grid.hidden = hasQuery;
+    results.hidden = !hasQuery;
+    results.replaceChildren();
+    if (!hasQuery) {
+      status.textContent = '';
+      return;
+    }
+    const found = catalog.filter(({ option, tags }) =>
+      matchesQuery(option.name + ' ' + [...tags].join(' '), gymQuery),
+    );
+    status.textContent = found.length + ' gym exercises found';
+    if (!found.length) {
+      const clear = el('button', { class: 'btn btn--ghost', type: 'button' }, ['Clear search']);
+      clear.addEventListener('click', () => {
+        gymQuery = '';
+        search.value = '';
+        apply();
+        search.focus();
+      });
+      results.append(
+        el('div', { class: 'empty-state' }, [
+          el('p', { class: 'empty-state__title' }, ['No gym exercises match']),
+          clear,
+        ]),
+      );
+      return;
+    }
+    results.append(
+      el('p', { class: 'exercise-item__meta' }, [
+        found.length +
+          (found.length === 1 ? ' exercise' : ' exercises') +
+          ' · Choose a training day',
+      ]),
+    );
+    for (const { option, locations } of found) {
+      results.append(
+        el('div', { class: 'card gym-result' }, [
+          el('div', { class: 'slot__exercise' }, [option.name]),
+          el('div', { class: 'slot__meta' }, [option.region]),
+          el(
+            'div',
+            { class: 'gym-result__links' },
+            [...locations.values()].map(({ href, label }) =>
+              el('a', { class: 'slot__change', href, 'aria-label': option.name + ' in ' + label }, [
+                label,
+              ]),
+            ),
+          ),
+        ]),
+      );
+    }
+  };
+  search.addEventListener('input', () => {
+    gymQuery = search.value;
+    apply();
+  });
+  view.append(searchBox(search), grid, results, status);
+  apply();
   outlet.append(view);
 }
 
@@ -103,9 +235,13 @@ function renderSplitDetail(outlet: HTMLElement, splitId: string): void {
   const container = el('div', { class: 'gym-build' });
   const buttons: HTMLButtonElement[] = [];
 
-  const showDay = (day: GymDay, active: HTMLButtonElement): void => {
+  const showDay = (
+    day: GymDay,
+    active: HTMLButtonElement,
+    selected?: { slot: string; exercise: string },
+  ): void => {
     for (const b of buttons) b.setAttribute('aria-pressed', String(b === active));
-    renderBuilder(splitId, day, container);
+    renderBuilder(splitId, day, container, selected);
   };
   split.days.forEach((day, i) => {
     const btn = el('button', { class: 'day-tab', type: 'button' }, [day.name]) as HTMLButtonElement;
@@ -116,12 +252,28 @@ function renderSplitDetail(outlet: HTMLElement, splitId: string): void {
   });
 
   view.append(tabs, container);
-  showDay(split.days[0], buttons[0]);
+  const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+  const dayIndex = Math.max(
+    0,
+    split.days.findIndex((day) => day.id === params.get('day')),
+  );
+  const slot = params.get('slot');
+  const exercise = params.get('exercise');
   outlet.append(view);
+  showDay(
+    split.days[dayIndex],
+    buttons[dayIndex],
+    slot && exercise ? { slot, exercise } : undefined,
+  );
 }
 
 // ── Builder view ──
-function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): void {
+function renderBuilder(
+  splitId: string,
+  day: GymDay,
+  container: HTMLElement,
+  selected?: { slot: string; exercise: string },
+): void {
   const rerender = (): void => renderBuilder(splitId, day, container);
   container.replaceChildren();
   container.append(
@@ -141,7 +293,12 @@ function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): vo
 
   for (const [category, slots] of groups) {
     container.append(el('div', { class: 'gym-cat' }, [category]));
-    for (const s of slots) container.append(slotCard(splitId, day, s, rerender));
+    for (const s of slots) {
+      const open = selected?.slot === s.id && s.options.some((o) => o.name === selected.exercise);
+      const card = slotCard(splitId, day, s, rerender, open ? selected.exercise : undefined);
+      container.append(card);
+      if (open) requestAnimationFrame(() => card.scrollIntoView?.({ block: 'center' }));
+    }
   }
 
   const addBtn = el('button', { class: 'btn gym-add', type: 'button' }, [
@@ -188,7 +345,13 @@ function renderBuilder(splitId: string, day: GymDay, container: HTMLElement): vo
   container.append(addBtn, resetBtn, el('div', { class: 'sticky-cta' }, [startBtn]));
 }
 
-function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void): HTMLElement {
+function slotCard(
+  splitId: string,
+  day: GymDay,
+  s: GymSlot,
+  rerender: () => void,
+  initialQuery?: string,
+): HTMLElement {
   const selected = selectedOption(splitId, day.id, s);
   const duplicate = isDuplicateRegion(splitId, day, s, selected.region);
 
@@ -236,6 +399,11 @@ function slotCard(splitId: string, day: GymDay, s: GymSlot, rerender: () => void
     card.append(picker(splitId, day, s, rerender));
   });
 
+  if (initialQuery) {
+    changeBtn.setAttribute('aria-expanded', 'true');
+    card.append(picker(splitId, day, s, rerender, initialQuery));
+  }
+
   if (duplicate) {
     card.append(
       el('div', { class: 'slot__dup-note' }, [
@@ -252,7 +420,13 @@ function prescription(slot: GymSlot, option: SlotOption): string {
     : `${slot.sets} × ${slot.reps} reps${/Split Squat|Lunge|Dead Bug/.test(option.name) ? ' · alternate sides' : ''}`;
 }
 
-function picker(splitId: string, day: GymDay, s: GymSlot, rerender: () => void): HTMLElement {
+function picker(
+  splitId: string,
+  day: GymDay,
+  s: GymSlot,
+  rerender: () => void,
+  initialQuery = '',
+): HTMLElement {
   const covered = coveredRegions(splitId, day, s);
   const selected = selectedOption(splitId, day.id, s);
   const box = el('div', { class: 'slot-picker' });
@@ -266,6 +440,10 @@ function picker(splitId: string, day: GymDay, s: GymSlot, rerender: () => void):
   const sorted = [...s.options].sort(
     (a, b) => (covered.has(a.region) ? 1 : 0) - (covered.has(b.region) ? 1 : 0),
   );
+  const search = searchField('Search ' + s.target + ' options', 'Search options');
+  search.value = initialQuery;
+  box.append(searchBox(search));
+  const items: { button: HTMLButtonElement; haystack: string }[] = [];
   for (const o of sorted) {
     const isSel = o.name === selected.name;
     const isCov = covered.has(o.region) && !isSel;
@@ -281,8 +459,21 @@ function picker(splitId: string, day: GymDay, s: GymSlot, rerender: () => void):
       setSelection(splitId, day.id, s.id, o.name);
       rerender();
     });
+    items.push({ button: btn, haystack: o.name + ' ' + o.region });
     box.append(btn);
   }
+  const empty = el('p', { class: 'exercise-item__meta', role: 'status' }, ['No matching options']);
+  const apply = (): void => {
+    let shown = 0;
+    for (const { button, haystack } of items) {
+      button.hidden = !matchesQuery(haystack, search.value);
+      if (!button.hidden) shown++;
+    }
+    empty.hidden = shown > 0;
+  };
+  search.addEventListener('input', apply);
+  box.append(empty);
+  apply();
   return box;
 }
 

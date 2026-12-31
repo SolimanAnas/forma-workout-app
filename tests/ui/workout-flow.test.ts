@@ -103,10 +103,9 @@ describe('active workout (no sensor → manual reps)', () => {
     expect(stage?.classList.contains('tappable')).toBe(true);
 
     stage?.click();
-    await nextFrames();
 
-    // Reaching the target finishes the workout → results view + persisted record.
-    expect(o.textContent).toContain('Workout complete');
+    // Wait for the actual async save/render rather than a fixed 80 ms delay.
+    await vi.waitFor(() => expect(o.textContent).toContain('Workout complete'));
     const history = await listWorkouts();
     expect(history).toHaveLength(1);
     expect(history[0].totalReps).toBe(1);
