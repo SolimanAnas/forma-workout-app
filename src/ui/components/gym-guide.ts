@@ -67,12 +67,20 @@ function guideEntry(): GuideEntry | undefined {
     : undefined;
 }
 
+/** Matches --motion-exit in tokens.css. */
+const EXIT_MS = 150;
+
 function dismiss(restoreFocus: boolean): void {
   const guide = active;
   if (!guide) return;
   active = undefined;
   if (guide.dialog.open) guide.dialog.close();
-  guide.dialog.remove();
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) guide.dialog.remove();
+  else {
+    // Already closed and unreachable; it stays only long enough for the CSS exit to play.
+    guide.dialog.inert = true;
+    window.setTimeout(() => guide.dialog.remove(), EXIT_MS);
+  }
   if (restoreFocus && guide.entry.hash === location.hash) {
     if (guide.button?.isConnected) guide.button.focus({ preventScroll: true });
     else document.querySelector<HTMLElement>('.route-view h1')?.focus({ preventScroll: true });
@@ -211,4 +219,10 @@ function mountGuide(entry: GuideEntry, route: HTMLElement, button?: HTMLButtonEl
   route.append(dialog);
   active = opened;
   dialog.showModal();
+  if (button) {
+    const from = button.getBoundingClientRect();
+    const x = from.left + from.width / 2 - dialog.offsetLeft;
+    const y = from.top + from.height / 2 - dialog.offsetTop;
+    dialog.style.transformOrigin = `${x}px ${y}px`;
+  }
 }

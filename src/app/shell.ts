@@ -22,6 +22,7 @@ const NAV_ITEMS: NavItem[] = [
 /** Sub-pages that belong under a nav tab. */
 const PARENT_TAB: Record<string, string> = {
   exercise: 'workout',
+  'active-workout': 'workout',
   progress: 'home',
   'sensor-diag': 'settings',
 };
@@ -40,6 +41,22 @@ export function mountShell(root: HTMLElement): HTMLElement {
     return link;
   });
   nav.append(...links);
+
+  // A single highlight moves between tabs. Layout updates at once; the travel is decoration.
+  const pill = el('span', { class: 'app-nav__pill' });
+  const movePill = (link: HTMLElement): void => {
+    const target = link.querySelector<HTMLElement>('.app-nav__icon');
+    if (!target || pill.parentElement === target) return;
+    const from = pill.isConnected ? pill.getBoundingClientRect() : undefined;
+    for (const running of pill.getAnimations?.() ?? []) running.cancel();
+    target.prepend(pill);
+    if (!from?.width || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const offset = from.left - pill.getBoundingClientRect().left;
+    pill.animate?.([{ transform: `translateX(${offset}px)` }, { transform: 'none' }], {
+      duration: 260,
+      easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+    });
+  };
 
   // Quick theme toggle (dark ⇄ light), persisted.
   const themeBtn = el('button', { class: 'icon-btn', type: 'button' });
@@ -81,8 +98,10 @@ export function mountShell(root: HTMLElement): HTMLElement {
     const path = (event as CustomEvent<{ path: string }>).detail.path;
     const current = PARENT_TAB[path] ?? path;
     for (const link of links) {
-      if (link.dataset.path === current) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
+      if (link.dataset.path === current) {
+        link.setAttribute('aria-current', 'page');
+        movePill(link);
+      } else link.removeAttribute('aria-current');
     }
   });
 

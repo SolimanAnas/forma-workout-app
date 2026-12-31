@@ -3,6 +3,8 @@
 export interface Route {
   path: string;
   title: string;
+  /** A page opened from a tab rather than a tab itself; sets the direction of the transition. */
+  nested?: boolean;
   /** `param` is the remainder of the hash after the route's first segment (e.g. `exercise/pushup`). */
   render: (outlet: HTMLElement, param?: string) => void | Promise<void>;
 }
@@ -13,6 +15,7 @@ export class Router {
   private readonly routes = new Map<string, Route>();
   private readonly aliases = new Map<string, string>();
   private navSeq = 0;
+  private depth = 0;
 
   constructor(
     private readonly outlet: HTMLElement,
@@ -68,6 +71,10 @@ export class Router {
     // user has already moved on, it appends into a detached node instead of under the new screen.
     const view = document.createElement('div');
     view.className = 'route-view';
+    const depth = route.nested || param ? 1 : 0;
+    if (userNavigation && depth !== this.depth)
+      view.dataset.direction = depth > this.depth ? 'forward' : 'back';
+    this.depth = depth;
     this.outlet.replaceChildren(view);
     window.scrollTo({ top: 0 });
     // Announce the route early so chrome (nav highlight, hidden nav) updates without waiting on data.

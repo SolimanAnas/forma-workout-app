@@ -299,9 +299,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     if (!isHold && s.phase !== 'RESTING' && s.primaryValue > prevValue) {
       coach.beep();
       coach.vibrate(30);
-      big.classList.remove('is-bump');
-      void big.offsetWidth;
-      big.classList.add('is-bump');
+      bump(big);
     }
     prevPhase = s.phase;
     prevValue = s.primaryValue;
@@ -513,7 +511,7 @@ function resultsView(
           'aria-valuenow': String(pct),
           'aria-label': 'Progress to next level',
         },
-        [el('div', { class: 'bar__fill', style: `width:${pct}%` })],
+        [el('div', { class: 'bar__fill', style: `--p:${pct / 100}` })],
       ),
     ]),
   );
@@ -532,6 +530,7 @@ function resultsView(
   }
   if (outcome.streak > 1)
     wins.push(win('flame', `${outcome.streak}-day streak. Keep it going tomorrow.`));
+  wins.forEach((item, i) => item.style.setProperty('--i', String(i)));
   if (wins.length > 0) results.append(el('ul', { class: 'wins' }, wins));
 
   results.append(
@@ -599,6 +598,7 @@ async function runCountdown(
   for (let n = 3; n >= 1; n--) {
     if (!stillActive()) return;
     big.textContent = String(n);
+    bump(big);
     coach.beep(660, 100);
     coach.vibrate(40);
     await delay(700);
@@ -607,6 +607,13 @@ async function runCountdown(
   big.textContent = '0';
   label.textContent = '';
   coach.speak(startMessage);
+}
+
+/** Restart the short count animation, even when the previous one is still running. */
+function bump(node: HTMLElement): void {
+  node.classList.remove('is-bump');
+  void node.offsetWidth;
+  node.classList.add('is-bump');
 }
 
 function delay(ms: number): Promise<void> {

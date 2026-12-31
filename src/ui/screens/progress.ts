@@ -66,7 +66,7 @@ function muscleCard(d: DashboardData): HTMLElement {
   ]);
   for (const [muscle, reps] of Object.entries(d.muscle).sort((a, b) => b[1] - a[1])) {
     const bar = el('div', { class: 'bar' }, [
-      el('div', { class: 'bar__fill', style: `width:${Math.round((reps / max) * 100)}%` }, []),
+      el('div', { class: 'bar__fill', style: `--p:${(reps / max).toFixed(3)}` }, []),
     ]);
     card.append(
       el('div', { class: 'muscle-row' }, [
