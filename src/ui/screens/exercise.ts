@@ -79,7 +79,6 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
     ]),
   );
 
-  // The old mascot posters contain small, inconsistent embedded instructions.
   // Keep the artwork decorative; readable original text is the source of guidance.
   if (guide) {
     const picture = el('img', {
@@ -91,7 +90,11 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
     });
     picture.addEventListener('error', () =>
       picture.replaceWith(
-        el('span', { class: 'guide-art', 'aria-hidden': 'true' }, [exerciseEmoji(exercise.id)]),
+        el(
+          'span',
+          { class: 'guide-art guide-art--photo guide-art--emoji', 'aria-hidden': 'true' },
+          [exerciseEmoji(exercise.id)],
+        ),
       ),
     );
     view.append(

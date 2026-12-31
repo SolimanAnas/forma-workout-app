@@ -27,6 +27,9 @@ it('starts paused, steps in order, loops only by request and stops after navigat
   vi.useFakeTimers();
   const [box] = demo('burpee', 'Burpee');
   document.body.append(box);
+  expect(box.querySelector('img')).toBeNull();
+  (box as HTMLDetailsElement).open = true;
+  box.dispatchEvent(new Event('toggle'));
   const [prev, play, next] = box.querySelectorAll('button');
   const image = box.querySelector('img')!;
   vi.advanceTimersByTime(4000);
@@ -64,4 +67,20 @@ it('opens an embedded gym sequence on the first step and respects reduced motion
   expect(box.textContent).toContain('Step 1/3');
   next.click();
   expect(box.textContent).toContain('Step 2/3');
+});
+
+it('keeps the written step visible when a frame fails and clears the fallback on Next', () => {
+  const [box] = demo('gym-deadlift', 'Deadlift', true);
+  document.body.append(box);
+  const image = box.querySelector<HTMLImageElement>('img')!;
+  const fallback = box.querySelector<HTMLElement>('.guide-image-fallback')!;
+  expect(fallback.hidden).toBe(true);
+  image.dispatchEvent(new Event('error'));
+  expect(image.hidden).toBe(true);
+  expect(fallback.hidden).toBe(false);
+  expect(box.querySelector('.demo__caption')?.textContent).toContain('Set the bar over midfoot');
+  box.querySelectorAll('button')[2].click();
+  expect(box.textContent).toContain('Step 2/3');
+  expect(image.hidden).toBe(false);
+  expect(fallback.hidden).toBe(true);
 });

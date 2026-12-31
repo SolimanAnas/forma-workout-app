@@ -73,3 +73,9 @@ See [content audit](docs/content-audit.md) for the exercise-library and gym-prog
 ### Gym exercise guide shortcuts
 
 - Every gym exercise opens a keyboard-accessible dialog from its name or image; separate Change and checklist controls preserve selection and completion state. All 71 entries have an existing illustrated reference or sequence and original concise technique cues. Multi-frame demonstrations are reused, and single-image references are explicitly distinguished. No additional images or runtime asset precache entries; no changes to workout detection or storage. Independent technique review and physical phone testing remain open.
+
+### Graphics and guide navigation follow-up
+
+- Gym guide history uses a single restorable entry; Back dismisses it, Forward restores it, and Close/Escape/outside dismissal consumes it without adding another entry. Route changes preserve regular navigation.
+- Failed demonstration and reference images show a readable fallback while written steps and navigation remain available. Valid subsequent frames clear the fallback.
+- Existing poster cleanup is scoped to Forma (sibling cache entries stay intact); original artwork source files remain. Physical Android/iOS Back/swipe-back and the pending artwork/trainer corrections remain explicit manual gates.

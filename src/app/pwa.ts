@@ -1,7 +1,7 @@
 import { registerSW } from 'virtual:pwa-register';
 import { getState, subscribe } from './state';
 import { el } from '../ui/dom';
-import { migrateLegacyPosters } from './poster-cache';
+import { removePosterCaches } from './poster-cache';
 
 /**
  * Wires the service-worker update flow. `registerType: 'prompt'` means updates never apply
@@ -9,18 +9,18 @@ import { migrateLegacyPosters } from './poster-cache';
  * so an update never touches workout data (spec §18/§31).
  */
 export function setupPWA(): void {
-  const migrate = (): void => {
+  const removePosters = (): void => {
     if ('caches' in window) {
-      void migrateLegacyPosters(caches, new URL(import.meta.env.BASE_URL, location.origin)).catch(
+      void removePosterCaches(caches, new URL(import.meta.env.BASE_URL, location.origin)).catch(
         () => {},
       );
     }
   };
-  // Run only after a worker controls the page; repeat after updates in case the legacy worker
-  // served a poster during the transition. A failure must never prevent offline app startup.
+  // Run only after a worker controls the page; repeat after updates in case the previous worker
+  // was still using the cache. A failure must never prevent offline app startup.
   if ('serviceWorker' in navigator) {
-    if (navigator.serviceWorker.controller) migrate();
-    navigator.serviceWorker.addEventListener('controllerchange', migrate);
+    if (navigator.serviceWorker.controller) removePosters();
+    navigator.serviceWorker.addEventListener('controllerchange', removePosters);
   }
   let refreshPending = false;
   const showUpdate = (): void => {
