@@ -22,6 +22,34 @@ export function demo(id: string, name: string, compact = false): HTMLElement[] {
     play = button('Play');
   play.classList.add('demo__play');
   const actions = el('div', { class: 'demo__controls' }, [prev, play, next]);
+  let angle = '';
+  if (id === 'dead-bug') {
+    const views = el('div', {
+      class: 'segmented demo__views',
+      role: 'group',
+      'aria-label': 'Camera angle',
+    });
+    for (const [label, path] of [
+      ['Front view', ''],
+      ['Side view', 'side/'],
+    ]) {
+      const choice = el(
+        'button',
+        { type: 'button', class: 'segmented__btn', 'aria-pressed': String(path === angle) },
+        [label],
+      );
+      choice.onclick = () => {
+        if (path === angle) return;
+        stop();
+        angle = path;
+        for (const item of views.children)
+          item.setAttribute('aria-pressed', String(item === choice));
+        show(index);
+      };
+      views.append(choice);
+    }
+    panel.append(views);
+  }
   panel.append(image, el('div', { class: 'demo__copy' }, [status, actions]));
   let index = 0;
   function stop() {
@@ -33,7 +61,7 @@ export function demo(id: string, name: string, compact = false): HTMLElement[] {
   function show(i: number) {
     index = i;
     image.hidden = false;
-    image.src = import.meta.env.BASE_URL + 'demos/' + id + '/' + (index + 1) + '.webp';
+    image.src = import.meta.env.BASE_URL + 'demos/' + id + '/' + angle + (index + 1) + '.webp';
     count.textContent = 'Step ' + (index + 1) + '/' + steps.length;
     caption.textContent = steps[index];
     prev.disabled = index === 0;

@@ -2864,6 +2864,11 @@ body:has(.is-focus-mode) .toast-region {
   align-items: center;
   padding-block: 4px 12px;
 }
+.demo__views {
+  grid-column: 1 / -1;
+  width: min(100%, 300px);
+  justify-self: center;
+}
 .demo__frame {
   width: min(100%, 32svh, 300px);
   height: auto;

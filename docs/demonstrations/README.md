@@ -8,7 +8,8 @@ Each screenshot links to the complete sequence of Chromium captures in step orde
 | ------------------------------------------------------- | -----: | ------------: |
 | [Bird Dog](bird-dog.webp)                               |      4 |        96,300 |
 | [Burpee](burpee.webp)                                   |      6 |        72,452 |
-| [Dead Bug](dead-bug.webp)                               |      4 |        91,554 |
+| [Dead Bug · side](dead-bug-side.webp)                   |      4 |        67,586 |
+| [Dead Bug · front](dead-bug.webp)                       |      4 |        91,554 |
 | [Jump Rope](jump-rope.webp)                             |      4 |        88,256 |
 | [Jump Squat](jump-squat.webp)                           |      4 |        64,258 |
 | [Mountain Climbers](mountain-climbers.webp)             |      4 |        89,956 |
@@ -27,11 +28,11 @@ Each screenshot links to the complete sequence of Chromium captures in step orde
 | [Stiff-Leg Deadlift](gym-stiff-leg-deadlift.webp)       |      3 |        64,866 |
 | [T-Bar Row](gym-t-bar-row.webp)                         |      3 |        78,588 |
 | [Trap-Bar Deadlift](gym-trap-bar-deadlift.webp)         |      3 |        73,548 |
-| **Total**                                               | **72** | **1,631,422** |
+| **Total**                                               | **76** | **1,699,008** |
 
 ## Movement review
 
-The existing [home guides](../../src/domain/exercise/howto.ts) determine the variations. Burpee shows the optional push-up and jump. Dead Bug uses the leg-only alternative. Russian Twist uses grounded feet and no weight. These sequences show key positions and do not change what counts as a repetition.
+The existing [home guides](../../src/domain/exercise/howto.ts) determine the variations. Burpee shows the optional push-up and jump. Dead Bug uses the leg-only alternative. Switch between Front view and Side view to compare the same step. Changing angles pauses playback. Russian Twist uses grounded feet and no weight. These sequences show key positions and do not change what counts as a repetition.
 
 The visual review checked arm and leg alternation, bar position, grip, foot and bench contact, and cable direction. Camera angle and equipment details can vary slightly between generated poses. A qualified trainer should review the demonstrations before instructional use. The following sources were used for movement descriptions only.
 

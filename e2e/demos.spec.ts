@@ -10,7 +10,8 @@ test('every demonstration frame decodes offline after service worker activation'
   const paths = [...demonstrations].flatMap(([id, steps]) =>
     steps.map((_, i) => 'demos/' + id + '/' + (i + 1) + '.webp'),
   );
-  expect(paths).toHaveLength(72);
+  paths.push(...[1, 2, 3, 4].map((i) => `demos/dead-bug/side/${i}.webp`));
+  expect(paths).toHaveLength(76);
   await context.setOffline(true);
   try {
     await page.evaluate(async (urls) => {
@@ -48,4 +49,23 @@ test('manual controls work in reduced motion and gym details preserve search', a
   await summary.click();
   await expect(search).toHaveValue('Romanian Deadlift');
   await expect(page.locator('.demo[open]')).toHaveCount(0);
+});
+
+test('Dead Bug changes camera angle without changing the step', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/exercise/dead-bug', { waitUntil: 'domcontentloaded' });
+  const panel = page.locator('.demo[open]');
+  const front = panel.getByRole('button', { name: 'Front view' });
+  const side = panel.getByRole('button', { name: 'Side view' });
+  await expect(front).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByRole('button', { name: 'Next' }).click();
+  await side.press('Enter');
+  await expect(side).toHaveAttribute('aria-pressed', 'true');
+  await expect(front).toHaveAttribute('aria-pressed', 'false');
+  await expect(panel.getByText('Step 2/4')).toBeVisible();
+  await expect(panel.locator('img')).toHaveAttribute('src', /dead-bug\/side\/2\.webp$/);
+  await panel.getByRole('button', { name: 'Next' }).click();
+  await expect(panel.locator('img')).toHaveAttribute('src', /dead-bug\/side\/3\.webp$/);
+  await front.click();
+  await expect(panel.locator('img')).toHaveAttribute('src', /dead-bug\/3\.webp$/);
 });
