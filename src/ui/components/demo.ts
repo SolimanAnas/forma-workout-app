@@ -1,0 +1,81 @@
+import { el } from '../dom';
+import { demonstrations } from '../demonstrations';
+
+export function demo(id: string, name: string, compact = false): HTMLElement[] {
+  const steps = demonstrations.get(id) ?? [];
+  if (!steps.length) return [];
+  const box = el('details', { class: 'demo' + (compact ? '' : ' card'), open: !compact });
+  const label = compact ? 'Exercise steps' : 'Step by step';
+  const summary = el('summary', {}, [label, el('span', { class: 'sr-only' }, [' for ' + name])]);
+  box.append(summary);
+  let timer: number | undefined;
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const panel = el('div', { class: 'demo__panel' });
+  const image = el('img', { class: 'demo__frame', alt: '', width: 416, height: 416 });
+  const count = el('strong', { class: 'demo__count' });
+  const caption = el('p', { class: 'demo__caption' });
+  const status = el('div', { 'aria-live': 'polite', 'aria-atomic': 'true' }, [count, caption]);
+  const button = (label: string) =>
+    el('button', { type: 'button', class: 'demo__button' }, [label]);
+  const prev = button('Previous'),
+    next = button('Next'),
+    play = button('Play');
+  play.classList.add('demo__play');
+  const actions = el('div', { class: 'demo__controls' }, [prev, play, next]);
+  panel.append(image, el('div', { class: 'demo__copy' }, [status, actions]));
+  let index = 0;
+  function stop() {
+    window.clearInterval(timer);
+    timer = undefined;
+    play.textContent = 'Play';
+    status.setAttribute('aria-live', 'polite');
+  }
+  function show(i: number) {
+    index = i;
+    image.hidden = false;
+    image.src = import.meta.env.BASE_URL + 'demos/' + id + '/' + (index + 1) + '.webp';
+    count.textContent = 'Step ' + (index + 1) + '/' + steps.length;
+    caption.textContent = steps[index];
+    prev.disabled = index === 0;
+    next.disabled = index === steps.length - 1;
+  }
+  image.onerror = () => {
+    stop();
+    image.hidden = true;
+  };
+  prev.onclick = () => {
+    stop();
+    show(index - 1);
+  };
+  next.onclick = () => {
+    stop();
+    show(index + 1);
+  };
+  play.onclick = () => {
+    if (timer !== undefined || motion?.matches) {
+      stop();
+      return;
+    }
+    play.textContent = 'Pause';
+    status.setAttribute('aria-live', 'off');
+    timer = window.setInterval(() => {
+      if (!box.isConnected || !box.open || document.hidden || motion?.matches) {
+        stop();
+        return;
+      }
+      show((index + 1) % steps.length);
+    }, 3000);
+  };
+  function sync() {
+    stop();
+    if (box.open) {
+      box.append(panel);
+      show(0);
+    } else panel.remove();
+  }
+  box.addEventListener('toggle', () => {
+    if (box.open !== box.contains(panel)) sync();
+  });
+  if (box.open) sync();
+  return [box];
+}
