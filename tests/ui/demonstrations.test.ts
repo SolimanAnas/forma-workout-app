@@ -51,14 +51,13 @@ it('starts paused, steps in order, loops only by request and stops after navigat
   expect(play.textContent).toBe('Play');
 });
 
-it('leaves gym previews unloaded until expanded and respects reduced motion', () => {
+it('opens an embedded gym sequence on the first step and respects reduced motion', () => {
   vi.useFakeTimers();
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const [box] = demo('gym-deadlift', 'Deadlift', true);
   document.body.append(box);
-  expect(box.querySelector('img')).toBeNull();
-  box.setAttribute('open', '');
-  box.dispatchEvent(new Event('toggle'));
+  expect(box.querySelector('summary')).toBeNull();
+  expect(box.querySelector('img')?.src).toContain('/demos/gym-deadlift/1.webp');
   const [, play, next] = box.querySelectorAll('button');
   play.click();
   vi.advanceTimersByTime(4000);

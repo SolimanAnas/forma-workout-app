@@ -10,6 +10,9 @@ import { renderSensorDiag } from '../../src/ui/screens/sensor-diag';
 import { renderGym } from '../../src/ui/screens/gym';
 import { EXERCISE_DEFINITIONS } from '../../src/domain/exercise/definitions';
 import { GYM_IMAGES } from '../../src/ui/gym-images';
+import { GYM_TECHNIQUE } from '../../src/domain/gym/technique';
+import { demonstrations } from '../../src/ui/demonstrations';
+import { getHowto } from '../../src/domain/exercise/howto';
 import { ACCESSORY_POOL, GYM_SPLITS } from '../../src/domain/gym/splits';
 
 function outlet(): HTMLElement {
@@ -113,6 +116,30 @@ describe('screen render smoke tests (jsdom)', () => {
     }
     expect(new Set(GYM_IMAGES.keys())).toEqual(names);
     expect(new Set(GYM_IMAGES.values()).size).toBe(71);
+    // No missing/aliased exercise guide: every name has a sequence or reference plus technique.
+    for (const [name, id] of GYM_IMAGES) {
+      const cues = demonstrations.get(id) ?? GYM_TECHNIQUE.get(name) ?? getHowto(id);
+      expect(cues.length, name).toBeGreaterThanOrEqual(3);
+      expect(
+        cues.every((cue) => cue.trim().length > 0),
+        name,
+      ).toBe(true);
+    }
+    for (const name of GYM_TECHNIQUE.keys()) expect(GYM_IMAGES.has(name), name).toBe(true);
+  });
+
+  it('Gym slot presents the name and thumbnail as a button separate from Change', () => {
+    const o = outlet();
+    renderGym(o, 'ppl');
+    const slot = o.querySelector('.slot')!;
+    const trigger = slot.querySelector<HTMLButtonElement>('.gym-guide-trigger')!;
+    expect(trigger.tagName).toBe('BUTTON');
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(trigger.querySelector('.slot__exercise')?.textContent).toBe('Incline Bench Press');
+    expect(trigger.querySelector('img')).not.toBeNull();
+    expect(trigger.contains(slot.querySelector('.slot__change'))).toBe(false);
+    expect(trigger.getAttribute('aria-label')).toBe('View guide for Incline Bench Press');
+    expect(o.querySelector('.demo__frame, .gym-guide')).toBeNull();
   });
 
   it('Gym search finds unique exercises by name or muscle and clears to splits', () => {
