@@ -2723,3 +2723,76 @@ body:has(.is-focus-mode) .toast-region {
 .progress-link > span {
   flex: 1;
 }
+
+/* Content-first technique and compact, optional routines. */
+.guide-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.guide-art {
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.guide-summary__copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 4px;
+}
+.guide-tip {
+  margin-top: 10px;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.guide-tip strong {
+  color: var(--color-text);
+}
+.routine-list__summary {
+  font-weight: 700;
+  cursor: pointer;
+  padding-block: 5px;
+}
+.routine {
+  border-top: 1px solid var(--color-border);
+  padding-block: 12px;
+}
+.routine h3 {
+  font-size: 1rem;
+}
+.routine__steps {
+  margin: 6px 0 0;
+  padding-left: 1.3em;
+}
+.routine__steps a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-accent-text);
+}
+
+/* Transparent exercise illustrations need a stable, high-contrast backing in both themes. */
+.exercise-art--photo,
+.guide-art--photo {
+  background: #f4f5ef;
+}
+.guide-art--photo {
+  flex-basis: 116px;
+  width: 116px;
+  height: 116px;
+}
+@media (max-width: 375px) {
+  .guide-art--photo {
+    flex-basis: 96px;
+    width: 96px;
+    height: 96px;
+  }
+}

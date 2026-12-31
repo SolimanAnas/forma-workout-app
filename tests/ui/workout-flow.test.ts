@@ -8,6 +8,7 @@ import { renderActiveWorkout } from '../../src/ui/screens/active-workout';
 import { setPendingLaunch, takePendingLaunch } from '../../src/app/workout-context';
 import { setState } from '../../src/app/state';
 import { listWorkouts } from '../../src/data/workouts';
+import { setSetting } from '../../src/data/settings';
 
 function outlet(): HTMLElement {
   const el = document.createElement('main');
@@ -52,7 +53,7 @@ describe('exercise detail page', () => {
     expect(takePendingLaunch()).toMatchObject({
       exerciseId: 'plank',
       mode: 'free',
-      holdSeconds: 20,
+      holdSeconds: 15,
     });
   });
 
@@ -225,4 +226,40 @@ describe('motion switching and timed hold accessibility', () => {
       hidden.mockRestore();
     }
   }, 7000);
+});
+
+describe('content-first exercise library', () => {
+  it('offers manual-only beginner movement without motion access and uses a modest default', async () => {
+    const o = outlet();
+    renderExercise(o, 'wall-pushup');
+    expect(o.textContent).toContain('Manual reps');
+    expect(o.textContent).toContain('Make it easier');
+    expect(o.querySelector<HTMLInputElement>('#x-target-reps')?.value).toBe('8');
+    expect(o.querySelector('.placement-steps')).toBeNull();
+    o.querySelector<HTMLButtonElement>('button.btn--primary')?.click();
+    expect(takePendingLaunch()).toMatchObject({
+      exerciseId: 'wall-pushup',
+      free: { targetReps: 8 },
+    });
+  });
+  it('explains manual-only counting without blaming the device', async () => {
+    await setSetting('tapToCount', false);
+    const o = outlet();
+    setPendingLaunch({ mode: 'free', exerciseId: 'wall-pushup', free: { targetReps: 8 } });
+    await renderActiveWorkout(o);
+    const note = o.querySelector('.workout__note')?.textContent;
+    expect(note).toBe('This exercise is counted manually. Add reps with the button.');
+    o.replaceChildren();
+    window.dispatchEvent(new Event('hashchange'));
+  });
+  it('keeps exercise-specific targets instead of copying an unrelated movement', () => {
+    const o = outlet();
+    renderExercise(o, 'jumping-jack');
+    o.querySelector<HTMLInputElement>('#x-target-reps')!.value = '100';
+    o.querySelector<HTMLButtonElement>('button.btn--primary')?.click();
+    takePendingLaunch();
+    o.replaceChildren();
+    renderExercise(o, 'pull-up');
+    expect(o.querySelector<HTMLInputElement>('#x-target-reps')?.value).toBe('3');
+  });
 });

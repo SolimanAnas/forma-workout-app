@@ -61,7 +61,9 @@ function totalsCard(d: DashboardData): HTMLElement {
 
 function muscleCard(d: DashboardData): HTMLElement {
   const max = Math.max(1, ...Object.values(d.muscle));
-  const card = el('div', { class: 'card' }, [el('div', { class: 'eyebrow' }, ['Muscle volume'])]);
+  const card = el('div', { class: 'card' }, [
+    el('div', { class: 'eyebrow' }, ['Estimated muscle activity']),
+  ]);
   for (const [muscle, reps] of Object.entries(d.muscle).sort((a, b) => b[1] - a[1])) {
     const bar = el('div', { class: 'bar' }, [
       el('div', { class: 'bar__fill', style: `width:${Math.round((reps / max) * 100)}%` }, []),
@@ -75,7 +77,9 @@ function muscleCard(d: DashboardData): HTMLElement {
     );
   }
   card.append(
-    el('div', { class: 'disclaimer' }, ['Training guidance, not a physiological measurement.']),
+    el('div', { class: 'disclaimer' }, [
+      'Repetition-based estimate, not a measure of muscle growth, load or effort.',
+    ]),
   );
   return card;
 }
@@ -99,13 +103,20 @@ function prCard(d: DashboardData): HTMLElement {
 }
 
 function progressionCard(d: DashboardData): HTMLElement {
-  const card = el('div', { class: 'card' }, [el('div', { class: 'eyebrow' }, ['Exercise levels'])]);
+  const card = el('div', { class: 'card' }, [
+    el('div', { class: 'eyebrow' }, ['Exercise activity levels']),
+  ]);
   for (const p of d.perExercise) {
     const ex = getExerciseById(p.exerciseId);
     if (ex?.type === 'duration') continue;
     const name = ex?.name ?? p.exerciseId;
-    card.append(stat(name, `Level ${p.level} · ${p.target.sets}×${p.target.reps}`));
+    card.append(stat(name, `Level ${p.level} · activity milestone`));
   }
+  card.append(
+    el('p', { class: 'disclaimer' }, [
+      'Levels celebrate logged activity. They are not exercise prescriptions.',
+    ]),
+  );
   return card;
 }
 

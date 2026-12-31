@@ -35,7 +35,8 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
 
   const engine = createEngine(launch);
   const session = new ActiveWorkout(engine, launch.exerciseId);
-  const exerciseName = getExerciseById(launch.exerciseId)?.name ?? launch.exerciseId;
+  const exercise = getExerciseById(launch.exerciseId);
+  const exerciseName = exercise?.name ?? launch.exerciseId;
 
   const view = el('section', { class: 'workout', 'aria-label': 'Active workout' });
 
@@ -196,13 +197,15 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
 
   if (!sensorUsable && !settings.tapToCount && !isHold) {
     addManualControl(
-      permission === 'denied'
-        ? 'Motion access is off, so add reps with the button. You can allow motion in your browser settings.'
-        : !sensorAvailable
-          ? 'This device has no motion sensor Forma can use. Add reps with the button.'
-          : !settings.sensorCounting
-            ? 'Motion counting is disabled. Add reps with the button.'
-            : 'The motion sensor isn’t ready. Add reps with the button.',
+      exercise?.detectionProfile === null
+        ? 'This exercise is counted manually. Add reps with the button.'
+        : permission === 'denied'
+          ? 'Motion access is off, so add reps with the button. You can allow motion in your browser settings.'
+          : !sensorAvailable
+            ? 'This device has no motion sensor Forma can use. Add reps with the button.'
+            : !settings.sensorCounting
+              ? 'Motion counting is disabled. Add reps with the button.'
+              : 'The motion sensor isn’t ready. Add reps with the button.',
     );
   }
 

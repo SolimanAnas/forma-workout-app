@@ -93,7 +93,11 @@ export async function loadDashboard(now: number = Date.now()): Promise<Dashboard
   const dateStr = localDayKey(now);
   const challenge = generateDailyChallenge(
     dateStr,
-    EXERCISE_DEFINITIONS.map((e) => ({ id: e.id, type: e.type, difficulty: e.difficulty })),
+    EXERCISE_DEFINITIONS.filter((e) => e.detectionProfile !== null).map((e) => ({
+      id: e.id,
+      type: e.type,
+      difficulty: e.difficulty,
+    })),
   );
 
   return {

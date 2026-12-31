@@ -140,7 +140,7 @@ function challengeCard(data: DashboardData): HTMLElement {
         [
           icon('play', 16, 'icon icon--fill'),
           el('span', {}, [
-            complete ? 'Keep going' : done > 0 ? 'Continue challenge' : 'Start challenge',
+            complete ? 'View exercise' : done > 0 ? 'Continue challenge' : 'Start challenge',
           ]),
         ],
       ),

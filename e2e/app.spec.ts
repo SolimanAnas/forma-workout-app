@@ -10,7 +10,7 @@ test.describe('Forma PWA', () => {
 
     await page.locator('.app-nav__item[href="#/workout"]').click();
     await expect(page.locator('.screen__title')).toHaveText('Workout');
-    await expect(page.locator('a.pick-btn')).toHaveCount(18);
+    await expect(page.locator('a.pick-btn')).toHaveCount(24);
     await expect(page.locator('a.pick-btn').first()).toHaveAttribute('href', /#\/exercise\//);
     await expect(page.locator('.app-nav__item[href="#/workout"]')).toHaveAttribute(
       'aria-current',

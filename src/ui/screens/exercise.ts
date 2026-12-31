@@ -1,13 +1,13 @@
 import { getState } from '../../app/state';
 import { getExerciseById } from '../../domain/exercise/definitions';
 import { getDetectionProfile } from '../../domain/exercise/detection-profiles';
-import { getHowto } from '../../domain/exercise/howto';
+import { getGuide } from '../../domain/exercise/howto';
 import { getPlacement } from '../../domain/exercise/placement';
 import type { WorkoutMode } from '../../domain/workout/types';
 import { setPendingLaunch } from '../../app/workout-context';
 import type { WorkoutLaunch } from '../../services/workout-factory';
 import { motionSupported, requestMotionPermission } from '../../sensors/permissions';
-import { exerciseEmoji, exerciseImage, exercisePoster } from '../exercise-image';
+import { exerciseEmoji, exerciseImage } from '../exercise-image';
 import { icon } from '../icons';
 import { cardHead, difficultyMeter } from '../format';
 import { el } from '../dom';
@@ -25,18 +25,23 @@ const STARTABLE: { mode: WorkoutMode; label: string; hint: string }[] = [
     label: 'Sets',
     hint: 'Fixed sets with a rest timer between them. Forma moves you to the next set.',
   },
-  { mode: 'amrap', label: 'Max', hint: 'As many reps as you can before the clock runs out.' },
+  {
+    mode: 'amrap',
+    label: 'Timed',
+    hint: 'Log controlled reps during a time window. Rest between efforts or finish early when needed.',
+  },
 ];
 
-// Last-used setup, remembered while the app is open.
-const lastSetup = {
-  mode: 'free' as WorkoutMode,
-  target: 20,
-  sets: 3,
-  reps: 12,
-  rest: 60,
-  minutes: 5,
-};
+// Remember setup per exercise, not across unrelated movements.
+interface Setup {
+  mode: WorkoutMode;
+  target: number;
+  sets: number;
+  reps: number;
+  rest: number;
+  minutes: number;
+}
+const setups = new Map<string, Setup>();
 
 /** Exercise detail + setup page. Opened from the Workout library via `#/exercise/<id>`. */
 export function renderExercise(outlet: HTMLElement, id?: string): void {
@@ -47,6 +52,17 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
   }
 
   const isHold = exercise.type === 'duration';
+  const guide = getGuide(exercise.id);
+  const suggested = guide?.start ?? 5;
+  const lastSetup = setups.get(exercise.id) ?? {
+    mode: 'free' as WorkoutMode,
+    target: suggested,
+    sets: 2,
+    reps: suggested,
+    rest: 90,
+    minutes: 1,
+  };
+  setups.set(exercise.id, lastSetup);
   const view = el('section', { class: 'screen ex-detail', 'aria-label': exercise.name });
 
   view.append(backLink('#/workout', 'Workout'));
@@ -62,28 +78,59 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
     ]),
   );
 
-  // Detailed poster — the visual "how to". Falls back to the icon, then an emoji tile.
-  const poster = el('img', {
-    class: 'ex-poster',
-    src: exercisePoster(exercise.id),
-    alt: `How to do ${exercise.name}`,
-    loading: 'eager',
-    decoding: 'async',
-  }) as HTMLImageElement;
-  let posterFellBack = false;
-  poster.addEventListener('error', () => {
-    if (!posterFellBack) {
-      posterFellBack = true;
-      poster.src = exerciseImage(exercise.id);
-    } else {
-      poster.replaceWith(
-        el('div', { class: 'ex-poster ex-poster--fallback', 'aria-hidden': 'true' }, [
-          exerciseEmoji(exercise.id),
+  // The old mascot posters contain small, inconsistent embedded instructions.
+  // Keep the artwork decorative; readable original text is the source of guidance.
+  if (guide) {
+    const photo = exercise.detectionProfile === null;
+    const picture = el('img', {
+      class: photo ? 'guide-art guide-art--photo' : 'guide-art',
+      src: exerciseImage(exercise.id),
+      alt: '',
+      width: photo ? '116' : '76',
+      height: photo ? '116' : '76',
+    });
+    picture.addEventListener('error', () =>
+      picture.replaceWith(
+        el('span', { class: 'guide-art', 'aria-hidden': 'true' }, [exerciseEmoji(exercise.id)]),
+      ),
+    );
+    view.append(
+      el('div', { class: 'card guide-summary' }, [
+        picture,
+        el('div', { class: 'guide-summary__copy' }, [
+          el('strong', {}, [guide.purpose]),
+          el('p', { class: 'exercise-item__meta' }, [guide.equipment]),
+          ...(exercise.id === 'dead-bug'
+            ? [el('p', { class: 'exercise-item__meta' }, ['Shown: leg-only variation'])]
+            : []),
+          el('p', { class: 'exercise-item__meta' }, [
+            isHold
+              ? 'Manual timer'
+              : exercise.detectionProfile === null
+                ? 'Manual reps'
+                : 'Manual or estimated motion reps',
+          ]),
         ]),
-      );
-    }
-  });
-  view.append(el('figure', { class: 'ex-poster-wrap' }, [poster]));
+      ]),
+    );
+    const list = el(
+      'ol',
+      { class: 'howto' },
+      guide.steps.map((step) => el('li', {}, [step])),
+    );
+    view.append(
+      el('div', { class: 'card exercise-guide' }, [
+        cardHead('Technique'),
+        list,
+        el('p', { class: 'guide-tip' }, [el('strong', {}, ['Watch for: ']), guide.watch]),
+        el('p', { class: 'guide-tip' }, [el('strong', {}, ['Make it easier: ']), guide.easier]),
+        el('p', { class: 'guide-tip' }, [
+          el('strong', {}, [isHold ? 'Timer: ' : 'Rep counting: ']),
+          guide.count,
+        ]),
+      ]),
+    );
+  }
 
   // Setup: mode + params.
   const hash = window.location.hash;
@@ -137,7 +184,7 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
   const freeGroup = group([targetReps.row]);
   const setsGroup = group([setsCount.row, setsReps.row, restSec.row]);
   const amrapGroup = group([amrapMin.row]);
-  const holdTime = stepper('Hold time', challengeTarget || 20, {
+  const holdTime = stepper('Hold time', challengeTarget || suggested, {
     min: 5,
     max: 300,
     step: 5,
@@ -181,11 +228,16 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
       ]),
     ]),
   );
+  card.append(
+    el('p', { class: 'setup-card__hint' }, [
+      'Start small. Warm up first, breathe normally, and leave a few comfortable reps in reserve. Stop if you feel pain or unwell.',
+    ]),
+  );
   view.append(card);
 
   // Phone placement (so the sensor can actually see the movement).
   const placement = getPlacement(exercise.placement);
-  if (placement && !isHold) {
+  if (placement && needsMotion) {
     const steps = el('ul', { class: 'howto placement-steps' });
     for (const step of placement.steps) steps.append(el('li', {}, [step]));
     view.append(
@@ -204,14 +256,6 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
           : []),
       ]),
     );
-  }
-
-  // How-to.
-  const howto = getHowto(exercise.id);
-  if (howto.length > 0) {
-    const list = el('ol', { class: 'howto' });
-    for (const step of howto) list.append(el('li', {}, [step]));
-    view.append(el('div', { class: 'card' }, [cardHead('How to do it'), list]));
   }
 
   // Sticky start bar — always reachable, sits above the bottom nav.

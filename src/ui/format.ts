@@ -25,7 +25,7 @@ export function difficultyMeter(level: number): HTMLElement {
 export const MODE_LABEL: Record<WorkoutMode, string> = {
   free: 'Free reps',
   sets: 'Sets',
-  amrap: 'Max reps',
+  amrap: 'Timed reps',
   emom: 'EMOM',
   circuit: 'Circuit',
 };
@@ -54,7 +54,11 @@ export function relativeDay(ts: number, now: number = Date.now()): string {
 }
 
 /** Big number + small label tile (scoreboard style). */
-export function statTile(value: string, label: string, tone: 'default' | 'accent' | 'amber' = 'default'): HTMLElement {
+export function statTile(
+  value: string,
+  label: string,
+  tone: 'default' | 'accent' | 'amber' = 'default',
+): HTMLElement {
   return el('div', { class: `stat-tile stat-tile--${tone}` }, [
     el('div', { class: 'stat-tile__value' }, [value]),
     el('div', { class: 'stat-tile__label' }, [label]),
@@ -65,7 +69,13 @@ export function statTile(value: string, label: string, tone: 'default' | 'accent
 export function cardHead(title: string, trailing?: Node | string): HTMLElement {
   return el('div', { class: 'card-head' }, [
     el('h2', { class: 'card-head__title' }, [title]),
-    ...(trailing ? [typeof trailing === 'string' ? el('span', { class: 'card-head__meta' }, [trailing]) : trailing] : []),
+    ...(trailing
+      ? [
+          typeof trailing === 'string'
+            ? el('span', { class: 'card-head__meta' }, [trailing])
+            : trailing,
+        ]
+      : []),
   ]);
 }
 
@@ -75,13 +85,13 @@ export function statRow(label: string, value: string): HTMLElement {
 }
 
 const PR_LABEL: Record<string, string> = {
-  maxReps: 'Most reps',
+  maxReps: 'Most reps in a session',
   bestSet: 'Best set',
   mostRepsInTime: 'Most reps in time',
   fastestCompletion: 'Fastest finish',
   bestQuality: 'Best form',
   longestDuration: 'Longest hold',
-  highestVolume: 'Highest volume',
+  highestVolume: 'Session reps',
 };
 
 /** Human label for a personal-record metric id. */

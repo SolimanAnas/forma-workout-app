@@ -54,3 +54,7 @@ Verify exact source with typecheck, unit, lint, build; browser CI with desktop a
 - [x] Migrate only Forma poster URLs from the legacy generic cache, preserving fresher copies and sibling apps' entries.
 - [x] Format files touched by this PR and add a changed-file Prettier gate to CI; unrelated legacy formatting remains a separate cleanup.
 - Real-device sleep/low-power and TalkBack/VoiceOver behavior remain physical test gates.
+
+## Content refresh
+
+See [content audit](docs/content-audit.md) for the exercise-library and gym-program changes, references, exclusions, and remaining independent technique review. Original exercise IDs and storage schema remain unchanged.
