@@ -9,7 +9,8 @@ import { renderProfile } from '../../src/ui/screens/profile';
 import { renderSensorDiag } from '../../src/ui/screens/sensor-diag';
 import { renderGym } from '../../src/ui/screens/gym';
 import { EXERCISE_DEFINITIONS } from '../../src/domain/exercise/definitions';
-import { GYM_SPLITS } from '../../src/domain/gym/splits';
+import { GYM_IMAGES } from '../../src/ui/gym-images';
+import { ACCESSORY_POOL, GYM_SPLITS } from '../../src/domain/gym/splits';
 
 function outlet(): HTMLElement {
   const el = document.createElement('main');
@@ -91,6 +92,29 @@ describe('screen render smoke tests (jsdom)', () => {
     expect(o.querySelector('a.gym-card')?.getAttribute('href')).toBe(`#/gym/${GYM_SPLITS[0].id}`);
   });
 
+  it('maps every gym option to a distinct illustration across all splits and accessories', () => {
+    const names = new Set(ACCESSORY_POOL.map((o) => o.name));
+    for (const split of GYM_SPLITS) {
+      for (const day of split.days) {
+        for (const slot of day.slots) {
+          for (const option of slot.options) names.add(option.name);
+        }
+      }
+      const o = outlet();
+      renderGym(o, split.id);
+      const slots = o.querySelectorAll('.slot__pick');
+      expect(slots.length).toBeGreaterThan(0);
+      for (const slot of slots) {
+        const name = slot.querySelector('.slot__exercise')!.textContent!;
+        expect(slot.querySelector('img')?.src).toMatch(
+          new RegExp('/exercises/' + GYM_IMAGES.get(name) + '\\.webp$'),
+        );
+      }
+    }
+    expect(new Set(GYM_IMAGES.keys())).toEqual(names);
+    expect(new Set(GYM_IMAGES.values()).size).toBe(71);
+  });
+
   it('Gym search finds unique exercises by name or muscle and clears to splits', () => {
     const o = outlet();
     renderGym(o);
@@ -106,6 +130,12 @@ describe('screen render smoke tests (jsdom)', () => {
       'exercise=Trap-Bar+Deadlift',
     );
     expect(o.querySelector<HTMLElement>('.gym-grid')?.hidden).toBe(true);
+    const image = o.querySelector<HTMLImageElement>('.gym-result img')!;
+    expect(image.alt).toBe('');
+    expect(image.src).toContain('/exercises/gym-trap-bar-deadlift.webp');
+    image.dispatchEvent(new Event('error'));
+    expect(o.querySelector('.gym-result img')).toBeNull();
+    expect(o.querySelector('.gym-result a')).toBeTruthy();
     find('hamstrings');
     expect(
       [...o.querySelectorAll('.gym-result .slot__exercise')].map((n) => n.textContent),

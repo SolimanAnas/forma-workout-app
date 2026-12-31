@@ -1,3 +1,4 @@
+import { GYM_IMAGES } from '../src/ui/gym-images';
 import { test, expect, type Page } from '@playwright/test';
 
 async function noPageOverflow(page: Page): Promise<void> {
@@ -173,7 +174,7 @@ test('beginner routine opens a manual-only exercise with the suggested target', 
   await expect(page.getByRole('heading', { name: 'Workout complete' })).toBeVisible();
 });
 
-test('all 24 supplied exercise illustrations are decoded offline', async ({ page, context }) => {
+test('home and gym exercise illustrations decode offline', async ({ page, context }) => {
   await page.goto('./#/workout', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
     timeout: 15000,
@@ -203,6 +204,7 @@ test('all 24 supplied exercise illustrations are decoded offline', async ({ page
     'reverse-lunge',
     'bird-dog',
     'dead-bug',
+    ...[...GYM_IMAGES.values()].filter((id) => id.startsWith('gym-')),
   ];
   await context.setOffline(true);
   try {
@@ -300,11 +302,15 @@ test('gym catalogue search opens a compatible training day and filters the picke
   await expect(picker.locator('.opt:visible')).toHaveCount(1);
   await expect(picker.locator('.opt:visible')).toContainText('Rack Pull');
   await noPageOverflow(page);
+  await expect(picker.locator('.opt:visible img')).toHaveAttribute('src', /gym-rack-pull\.webp$/);
   await search.fill('no match');
   await expect(picker.getByText('No matching options')).toBeVisible();
   await search.fill('rack');
   await picker.locator('.opt:visible').click();
   await expect(page.locator('.slot__exercise', { hasText: 'Rack Pull' })).toBeVisible();
+  await expect(
+    page.locator('.slot__pick').filter({ hasText: 'Rack Pull' }).locator('img'),
+  ).toHaveAttribute('src', /gym-rack-pull\.webp$/);
   await page.getByRole('link', { name: 'All splits' }).click();
   await expect(field).toHaveValue('trap bar deadlift');
   await field.fill('no match');
