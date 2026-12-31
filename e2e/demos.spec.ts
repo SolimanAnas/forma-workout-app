@@ -41,14 +41,20 @@ test('manual controls work in reduced motion and gym details preserve search', a
   await page.goto('./#/gym');
   const search = page.getByRole('searchbox', { name: 'Search gym exercises' });
   await search.fill('Romanian Deadlift');
-  const summary = page.locator('summary', { hasText: 'Romanian Deadlift' }).first();
-  await summary.click();
-  await expect(panel.getByText('Step 1/3')).toBeVisible();
-  await panel.getByRole('button', { name: 'Next' }).click();
-  await expect(panel.locator('img')).toHaveAttribute('src', /gym-romanian-deadlift\/2.webp$/);
-  await summary.click();
+  const trigger = page.getByRole('button', {
+    name: 'View guide for Romanian Deadlift',
+    exact: true,
+  });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Romanian Deadlift' });
+  await expect(dialog.getByText('Step 1/3')).toBeVisible();
+  await expect(dialog.locator('.demo__play')).toBeHidden();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await expect(dialog.locator('img')).toHaveAttribute('src', /gym-romanian-deadlift\/2.webp$/);
+  await page.keyboard.press('Escape');
   await expect(search).toHaveValue('Romanian Deadlift');
-  await expect(page.locator('.demo[open]')).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });
 
 test('Dead Bug changes camera angle without changing the step', async ({ page }) => {
@@ -68,4 +74,78 @@ test('Dead Bug changes camera angle without changing the step', async ({ page })
   await expect(panel.locator('img')).toHaveAttribute('src', /dead-bug\/side\/3\.webp$/);
   await front.click();
   await expect(panel.locator('img')).toHaveAttribute('src', /dead-bug\/3\.webp$/);
+});
+
+test('gym plan name or photo opens guide without changing selected exercise', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/gym/ppl', { waitUntil: 'domcontentloaded' });
+  const slot = page.locator('.slot').first();
+  const trigger = slot.getByRole('button', { name: 'View guide for Incline Bench Press' });
+  await expect(trigger).toBeVisible();
+  await trigger.locator('img').click();
+  let guide = page.getByRole('dialog', { name: 'Incline Bench Press' });
+  await expect(guide).toBeVisible();
+  await expect(guide.locator('.gym-guide__steps li')).toHaveCount(3);
+  await expect(
+    guide.getByText('Reference image · step-by-step images not yet available'),
+  ).toBeVisible();
+  await expect(guide.locator('img')).toHaveAttribute('src', /gym-incline-bench-press\.webp$/);
+  expect(await guide.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
+  await guide.getByRole('button', { name: 'Close exercise guide' }).click();
+  await expect(trigger).toBeFocused();
+  await expect(slot.locator('.slot-picker')).toHaveCount(0);
+  await slot.getByRole('button', { name: 'Change Primary Press' }).click();
+  await expect(slot.locator('.slot-picker')).toBeVisible();
+  await slot.locator('.opt').filter({ hasText: 'Incline Dumbbell Press' }).click();
+  await expect(
+    slot.getByRole('button', { name: 'View guide for Incline Dumbbell Press' }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await slot.getByRole('button', { name: 'View guide for Incline Dumbbell Press' }).click();
+  guide = page.getByRole('dialog', { name: 'Incline Dumbbell Press' });
+  await expect(guide).toBeVisible();
+  expect(
+    await guide.evaluate(
+      (d) => d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().height <= innerHeight,
+    ),
+  ).toBeTruthy();
+  await guide.getByRole('button', { name: 'Close exercise guide' }).click();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  try {
+    await page.goto('./#/gym', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('searchbox', { name: 'Search gym exercises' }).fill('trap bar deadlift');
+    await page.getByRole('button', { name: 'View guide for Trap-Bar Deadlift' }).click();
+    guide = page.getByRole('dialog', { name: 'Trap-Bar Deadlift' });
+    await expect(guide.getByText('Step 1/3')).toBeVisible();
+    await guide.getByRole('button', { name: 'Next' }).click();
+    await expect(guide.getByText('Step 2/3')).toBeVisible();
+    await expect(guide.locator('img')).toHaveAttribute('src', /gym-trap-bar-deadlift\/2.webp$/);
+    await expect
+      .poll(() => guide.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBe(416);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test('gym checklist guide leaves completed exercises and progress unchanged', async ({ page }) => {
+  await page.goto('./#/gym/ppl', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  const first = page.locator('.gym-check').first();
+  const checkbox = first.getByRole('checkbox');
+  await expect(checkbox).not.toBeChecked();
+  await first.getByRole('button', { name: /View guide for/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Close exercise guide' }).click();
+  await expect(checkbox).not.toBeChecked();
+  await checkbox.check();
+  const progress = await page.locator('.gym-session__count').textContent();
+  await first.getByRole('button', { name: /View guide for/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(checkbox).toBeChecked();
+  await expect(page.locator('.gym-session__count')).toHaveText(progress!);
 });

@@ -1,4 +1,4 @@
-import { demo } from '../components/demo';
+import { gymGuideButton } from '../components/gym-guide';
 import { ACCESSORY_POOL, GYM_SPLITS, getGymSplit } from '../../domain/gym/splits';
 import type { GymDay, GymSlot, SlotOption } from '../../domain/gym/types';
 import { clearGymSelections, loadGymSelections, saveGymSelection } from '../../data/gym-selections';
@@ -204,14 +204,7 @@ function renderSplitList(outlet: HTMLElement): void {
     for (const { option, locations } of found) {
       results.append(
         el('div', { class: 'card gym-result' }, [
-          el('div', { class: 'gym-result__summary' }, [
-            thumbnail(option.name),
-            el('div', {}, [
-              el('div', { class: 'slot__exercise' }, [option.name]),
-              el('div', { class: 'slot__meta' }, [option.region]),
-            ]),
-          ]),
-          ...demo(GYM_IMAGES.get(option.name) ?? '', option.name, true),
+          gymGuideButton(option, thumbnail(option.name), option.region),
           el(
             'div',
             { class: 'gym-result__links' },
@@ -395,15 +388,14 @@ function slotCard(
       indicator,
     ]),
     el('div', { class: 'slot__pick' }, [
-      thumbnail(selected.name),
-      el('div', { class: 'slot__description' }, [
-        el('div', { class: 'slot__exercise' }, [selected.name]),
-        el('div', { class: 'slot__meta' }, [`${selected.region} · ${prescription(s, selected)}`]),
-      ]),
+      gymGuideButton(
+        selected,
+        thumbnail(selected.name),
+        `${selected.region} · ${prescription(s, selected)}`,
+      ),
     ]),
   ]);
 
-  card.append(...demo(GYM_IMAGES.get(selected.name) ?? '', selected.name, true));
   const changeBtn = el(
     'button',
     {
@@ -565,23 +557,26 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
     for (const s of slots) {
       total++;
       const selected = selectedOption(splitId, day.id, s);
-      const row = el('label', { class: 'gym-check' }, [
+      const row = el('div', { class: 'gym-check' }, [
         (() => {
-          const cb = el('input', { type: 'checkbox', class: 'check' }) as HTMLInputElement;
+          const cb = el('input', {
+            type: 'checkbox',
+            class: 'check',
+            'aria-label': 'Mark ' + selected.name + ' done',
+          }) as HTMLInputElement;
           cb.addEventListener('change', () => {
             if (cb.checked) done.add(s.id);
             else done.delete(s.id);
             row.classList.toggle('is-done', cb.checked);
             update();
           });
-          return cb;
+          return el('label', { class: 'gym-check__toggle' }, [cb]);
         })(),
-        el('div', { class: 'gym-check__body' }, [
-          el('div', { class: 'slot__exercise' }, [selected.name]),
-          el('div', { class: 'slot__meta' }, [
-            prescription(s, selected) + (s.optional ? ' · Optional' : ''),
-          ]),
-        ]),
+        gymGuideButton(
+          selected,
+          thumbnail(selected.name),
+          prescription(s, selected) + (s.optional ? ' · Optional' : ''),
+        ),
       ]);
       card.append(row);
     }

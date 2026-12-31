@@ -1,13 +1,17 @@
 import { el } from '../dom';
 import { demonstrations } from '../demonstrations';
 
-export function demo(id: string, name: string, compact = false): HTMLElement[] {
+export function demo(id: string, name: string, embedded = false): HTMLElement[] {
   const steps = demonstrations.get(id) ?? [];
   if (!steps.length) return [];
-  const box = el('details', { class: 'demo' + (compact ? '' : ' card'), open: !compact });
-  const label = compact ? 'Exercise steps' : 'Step by step';
-  const summary = el('summary', {}, [label, el('span', { class: 'sr-only' }, [' for ' + name])]);
-  box.append(summary);
+  const disclosure = embedded ? undefined : el('details', { class: 'demo card', open: true });
+  const box = disclosure ?? el('div', { class: 'demo' });
+  if (disclosure) {
+    disclosure.append(
+      el('summary', {}, ['Step by step', el('span', { class: 'sr-only' }, [' for ' + name])]),
+    );
+  }
+  const isOpen = () => !disclosure || disclosure.open;
   let timer: number | undefined;
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const panel = el('div', { class: 'demo__panel' });
@@ -87,7 +91,7 @@ export function demo(id: string, name: string, compact = false): HTMLElement[] {
     play.textContent = 'Pause';
     status.setAttribute('aria-live', 'off');
     timer = window.setInterval(() => {
-      if (!box.isConnected || !box.open || document.hidden || motion?.matches) {
+      if (!box.isConnected || !isOpen() || document.hidden || motion?.matches) {
         stop();
         return;
       }
@@ -96,14 +100,14 @@ export function demo(id: string, name: string, compact = false): HTMLElement[] {
   };
   function sync() {
     stop();
-    if (box.open) {
+    if (isOpen()) {
       box.append(panel);
       show(0);
     } else panel.remove();
   }
-  box.addEventListener('toggle', () => {
-    if (box.open !== box.contains(panel)) sync();
+  disclosure?.addEventListener('toggle', () => {
+    if (isOpen() !== box.contains(panel)) sync();
   });
-  if (box.open) sync();
+  if (isOpen()) sync();
   return [box];
 }
