@@ -8,6 +8,15 @@ export interface PlacementConfig {
 }
 
 export const PLACEMENTS: Record<string, PlacementConfig> = {
+  'waist-mount': {
+    id: 'waist-mount',
+    title: 'Secure the phone at your waist',
+    steps: [
+      'Use a secure waist pouch that follows your torso without restricting motion.',
+      'The phone must not swing, slide or contact the floor. Use manual counting if you cannot mount it safely.',
+      'Hold your starting position until Forma signals ready.',
+    ],
+  },
   'manual-count': {
     id: 'manual-count',
     title: 'Manual counting',
@@ -27,7 +36,7 @@ export const PLACEMENTS: Record<string, PlacementConfig> = {
     steps: [
       'Use a secure upper-arm band that does not restrict movement.',
       'This lets the phone move with each rep; the count is an estimate.',
-      'On the floor the phone can’t detect push-ups — use the armband, or tap to count.',
+      'A stationary phone cannot detect arm movement. Hold the starting position until Forma signals ready.',
     ],
   },
   'pocket-or-thigh': {
@@ -35,7 +44,7 @@ export const PLACEMENTS: Record<string, PlacementConfig> = {
     title: 'Secure the phone at your thigh',
     steps: [
       'Secure the phone in a snug, closed pocket or a suitable thigh strap.',
-      'Keep it secure without restricting movement. If the phone can slip, count manually.',
+      'The estimate follows the mounted thigh. For alternating exercises, count manually if you want both sides tracked precisely. Hold your starting position until ready.',
     ],
   },
   'chest-strap-or-hold': {
@@ -43,7 +52,7 @@ export const PLACEMENTS: Record<string, PlacementConfig> = {
     title: 'Secure the phone to your chest',
     steps: [
       'Use a secure chest mount only if it does not restrict movement or breathing.',
-      'If a suitable mount is not available, use manual counting on a stable surface.',
+      'If a suitable mount is not available, use manual counting on a stable surface. Hold the starting position until ready.',
     ],
   },
   'pocket-or-armband': {

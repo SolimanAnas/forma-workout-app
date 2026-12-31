@@ -21,12 +21,12 @@ app estimates repetitions from movement when supported, provides manual counting
 | 6 · Coach & no-touch (speech/audio/vibration, countdown, cues)                 | ✅                             |
 | 7 · QA & deploy (unit + e2e tests, a11y, docs, GH Pages)                       | ⏳ device verification pending |
 
-**173 unit/integration tests (Vitest) pass locally; 15 E2E cases (Playwright/Chromium) are configured.** Real-device sensor accuracy
+**193 unit/integration tests (Vitest) pass locally; 17 E2E cases (Playwright/Chromium) are configured.** Real-device sensor accuracy
 is validated against synthetic fixtures only; on-device verification is outstanding (needs a phone).
 
 ## Features
 
-- **24 exercises:** 16 movement-counting exercises, 6 manual-count exercises, and manually timed plank and side plank, each with a written guide; hardware accuracy is not yet validated.
+- **24 exercises:** 16 movement-counting exercises, 6 manual-count exercises, and manually timed plank and side plank, each with a written guide and matching exercise illustration; hardware accuracy is not yet validated.
 - **Honest sensor capabilities:** every sensor/metric labeled **Detected / Estimated / Unavailable /
   Unsupported**. Automatic detection-mode selection (`ADVANCED / STANDARD / BASIC`).
 - **Workout modes:** Free Reps, Sets (rest timer with skip/+30s), Timed Reps, and manual timed holds. EMOM/Circuit engines exist but are not exposed in setup yet.

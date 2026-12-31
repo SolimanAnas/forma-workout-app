@@ -81,13 +81,12 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
   // The old mascot posters contain small, inconsistent embedded instructions.
   // Keep the artwork decorative; readable original text is the source of guidance.
   if (guide) {
-    const photo = exercise.detectionProfile === null;
     const picture = el('img', {
-      class: photo ? 'guide-art guide-art--photo' : 'guide-art',
+      class: 'guide-art guide-art--photo',
       src: exerciseImage(exercise.id),
       alt: '',
-      width: photo ? '116' : '76',
-      height: photo ? '116' : '76',
+      width: '116',
+      height: '116',
     });
     picture.addEventListener('error', () =>
       picture.replaceWith(
@@ -223,7 +222,7 @@ export function renderExercise(outlet: HTMLElement, id?: string): void {
         isHold
           ? 'Position your phone where you can see the timer, then get into position safely.'
           : needsMotion
-            ? 'Motion counting estimates reps from your phone movement; permission may be requested. Manual counting is available.'
+            ? 'Motion counting estimates completed cycles based on phone position. Hold your starting pose until Ready; use manual counting if the mount or movement is not detected.'
             : 'Count reps manually during the workout.',
       ]),
     ]),

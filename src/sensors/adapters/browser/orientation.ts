@@ -29,6 +29,7 @@ export class OrientationAdapter extends BaseAdapter {
 
   protected startImpl(): void {
     this.handler = (e: DeviceOrientationEvent) => {
+      if (e.alpha === null || e.beta === null || e.gamma === null) return;
       this.emit({
         kind: this.kind,
         t: performance.now(),

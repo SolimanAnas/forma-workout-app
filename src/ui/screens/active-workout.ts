@@ -153,13 +153,28 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     view.querySelector('.workout__mode')!.textContent = `${MODE_LABEL[launch.mode]} · ${mode}`;
     manualSwitch.hidden = !motionCounting;
     manualSwitch.disabled = !ready || !motionCounting;
+    if (!motionCounting && !settings.tapToCount) hint.remove();
+    if (motionCounting && !settings.tapToCount) {
+      if (!hint.isConnected) stage.append(hint);
+      setHint(
+        'hand',
+        session.sensorReady
+          ? 'Motion counting is on. Complete the whole movement.'
+          : 'Hold still in the starting position until ready.',
+      );
+    }
     if (settings.tapToCount) {
       stage.classList.toggle('tappable', !motionCounting);
       if (motionCounting) {
         stage.removeAttribute('role');
         stage.removeAttribute('tabindex');
         stage.removeAttribute('aria-label');
-        setHint('hand', 'Motion counting is on. Keep the phone securely positioned.');
+        setHint(
+          'hand',
+          session.sensorReady
+            ? 'Motion counting is on. Complete the whole movement.'
+            : 'Hold still in the starting position until ready.',
+        );
       } else {
         stage.setAttribute('role', 'button');
         stage.setAttribute('tabindex', '0');
@@ -235,6 +250,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   let lastSecond = -1;
   let prevPhase = '';
   let prevValue = 0;
+  let wasSensorReady = false;
   const paint = (s: WorkoutSnapshot): void => {
     const resting = s.phase === 'RESTING';
     // Reps may be announced, but time ticks and rest countdowns must not flood assistive tech.
@@ -257,7 +273,16 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
     meter.hidden = p === null;
     if (p !== null) meterFill.style.transform = `scaleX(${Math.max(0, Math.min(1, p))})`;
 
-    if (!isHold && settings.tapToCount && prevPhase !== s.phase) {
+    if (motionCounting && !resting && wasSensorReady !== session.sensorReady) {
+      wasSensorReady = session.sensorReady;
+      setInputMode();
+      if (wasSensorReady) {
+        coach.beep();
+        coach.speak('Ready. Go');
+      }
+    }
+    if (resting && motionCounting) wasSensorReady = false;
+    if (!isHold && (settings.tapToCount || motionCounting) && prevPhase !== s.phase) {
       if (resting) setHint('clock', 'Rest. The next set starts automatically.');
       else setInputMode();
     }
@@ -267,7 +292,8 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
         coach.speak(`${COACH.setComplete()}. ${COACH.rest()}`);
         coach.vibrate([120, 60, 120]);
       } else if (prevPhase === 'RESTING' && s.phase === 'ACTIVE_SET') {
-        coach.speak(COACH.go());
+        if (!motionCounting) coach.speak(COACH.go());
+        else coach.speak('Hold your starting position');
       }
     }
     if (!isHold && s.phase !== 'RESTING' && s.primaryValue > prevValue) {
@@ -312,6 +338,7 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   };
   const onVisibility = (): void => {
     wakeLock.syncVisibility();
+    if (!isHold) session.suspendMotion(document.hidden);
     if (!isHold || !document.hidden) return;
     if (ready) {
       interrupted = true;
@@ -366,7 +393,15 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
   // starting. In manual mode (no sensor/permission) start immediately so controls are usable.
   if (sensorUsable || isHold) {
     finish.textContent = 'Cancel';
-    await runCountdown(big, label, detail, meter, coach, () => view.isConnected && !cleanedUp);
+    await runCountdown(
+      big,
+      label,
+      detail,
+      meter,
+      coach,
+      () => view.isConnected && !cleanedUp,
+      sensorUsable ? 'Hold still in the starting position' : COACH.start(),
+    );
     if (!view.isConnected || cleanedUp) return;
     finish.replaceChildren(icon('flag', 18), el('span', {}, ['Finish']));
   }
@@ -386,6 +421,19 @@ export async function renderActiveWorkout(outlet: HTMLElement): Promise<void> {
         else manualNote.textContent = 'No sensor samples. Add reps with the button.';
       }
     }, 4000);
+    window.setTimeout(() => {
+      if (
+        view.isConnected &&
+        motionCounting &&
+        !session.sensorCalibratedOnce &&
+        session.sampleCount > 0
+      ) {
+        switchToManual();
+        if (settings.tapToCount)
+          setHint('hand', 'Starting position not detected. Tap to count manually.');
+        else manualNote.textContent = 'Starting position not detected. Add reps manually.';
+      }
+    }, 8000);
   }
 }
 
@@ -542,6 +590,7 @@ async function runCountdown(
   meter: HTMLElement,
   coach: VoiceCoach,
   stillActive: () => boolean,
+  startMessage = COACH.start(),
 ): Promise<void> {
   label.textContent = 'get ready';
   detail.textContent = '';
@@ -557,7 +606,7 @@ async function runCountdown(
   if (!stillActive()) return;
   big.textContent = '0';
   label.textContent = '';
-  coach.speak(COACH.start());
+  coach.speak(startMessage);
 }
 
 function delay(ms: number): Promise<void> {

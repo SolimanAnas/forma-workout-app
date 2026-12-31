@@ -47,7 +47,7 @@ export const EXERCISE_DEFINITIONS: readonly ExerciseDefinition[] = [
     difficulty: 1,
     detectionProfile: 'calf-raises',
     progressionProfile: 'strength-reps',
-    placement: 'pocket-or-thigh',
+    placement: 'waist-mount',
   },
   {
     id: 'pushup',
@@ -75,7 +75,7 @@ export const EXERCISE_DEFINITIONS: readonly ExerciseDefinition[] = [
     difficulty: 5,
     detectionProfile: 'pull-up',
     progressionProfile: 'strength-reps',
-    placement: 'pocket-or-armband',
+    placement: 'upper-arm',
   },
 
   {
@@ -226,9 +226,9 @@ export const EXERCISE_DEFINITIONS: readonly ExerciseDefinition[] = [
     category: 'core',
     type: 'repetition',
     muscleGroups: { primary: ['obliques'], secondary: ['abdominals'] },
-    requiredSensors: ['accelerometer'],
-    preferredSensors: ['gyroscope', 'orientation', 'accelerometer'],
-    fallbackSensors: ['accelerometer'],
+    requiredSensors: ['orientation'],
+    preferredSensors: ['orientation'],
+    fallbackSensors: [],
     difficulty: 2,
     detectionProfile: 'russian-twist',
     progressionProfile: 'strength-reps',
@@ -277,7 +277,7 @@ export const EXERCISE_DEFINITIONS: readonly ExerciseDefinition[] = [
     difficulty: 1,
     detectionProfile: 'jumping-jack',
     progressionProfile: 'cardio-reps',
-    placement: 'pocket-or-armband',
+    placement: 'upper-arm',
   },
   {
     id: 'high-knees',
@@ -319,7 +319,7 @@ export const EXERCISE_DEFINITIONS: readonly ExerciseDefinition[] = [
     difficulty: 3,
     detectionProfile: 'mountain-climbers',
     progressionProfile: 'cardio-reps',
-    placement: 'pocket-or-armband',
+    placement: 'pocket-or-thigh',
   },
   {
     id: 'jump-rope',
@@ -333,7 +333,7 @@ export const EXERCISE_DEFINITIONS: readonly ExerciseDefinition[] = [
     difficulty: 2,
     detectionProfile: 'jump-rope',
     progressionProfile: 'cardio-reps',
-    placement: 'pocket-or-armband',
+    placement: 'waist-mount',
   },
   {
     id: 'burpee',
@@ -347,7 +347,7 @@ export const EXERCISE_DEFINITIONS: readonly ExerciseDefinition[] = [
     difficulty: 4,
     detectionProfile: 'burpee',
     progressionProfile: 'cardio-reps',
-    placement: 'pocket-or-armband',
+    placement: 'waist-mount',
   },
 ];
 

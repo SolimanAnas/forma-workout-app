@@ -173,12 +173,30 @@ test('beginner routine opens a manual-only exercise with the suggested target', 
   await expect(page.getByRole('heading', { name: 'Workout complete' })).toBeVisible();
 });
 
-test('all six new exercise illustrations are decoded offline', async ({ page, context }) => {
+test('all 24 supplied exercise illustrations are decoded offline', async ({ page, context }) => {
   await page.goto('./#/workout', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
     timeout: 15000,
   });
   const ids = [
+    'squat',
+    'jump-squat',
+    'calf-raises',
+    'pushup',
+    'pull-up',
+    'plank',
+    'side-plank',
+    'situp',
+    'crunch',
+    'leg-raises',
+    'leg-flutters',
+    'russian-twist',
+    'jumping-jack',
+    'high-knees',
+    'standing-knee-raises',
+    'mountain-climbers',
+    'jump-rope',
+    'burpee',
     'wall-pushup',
     'chair-squat',
     'glute-bridge',
@@ -203,3 +221,57 @@ test('all six new exercise illustrations are decoded offline', async ({ page, co
     await context.setOffline(false);
   }
 });
+
+for (const { id, peak } of [
+  { id: 'pushup', peak: 55 },
+  { id: 'burpee', peak: 85 },
+]) {
+  test(`${id}: sensor counts the complete sequence, not its halfway position`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'Accelerometer', { value: undefined, configurable: true });
+      Object.defineProperty(window, 'DeviceMotionEvent', { value: Event, configurable: true });
+    });
+    await page.goto(`./#/exercise/${id}`, { waitUntil: 'domcontentloaded' });
+    await page.locator('.segmented__btn', { hasText: 'Free' }).click();
+    await page.locator('#x-target-reps').fill('2');
+    await page
+      .locator('.pwa-banner button')
+      .click({ timeout: 1500 })
+      .catch(() => {});
+    await page.getByRole('button', { name: 'Start workout' }).click();
+    await expect(page.getByRole('button', { name: 'Switch to manual' })).toBeEnabled({
+      timeout: 6000,
+    });
+    const movement = async (from: number, to: number, duration: number) => {
+      await page.evaluate(
+        async ({ from, to, duration }) => {
+          const count = Math.ceil(duration / 20);
+          for (let i = 1; i <= count; i++) {
+            const a = ((from + ((to - from) * i) / count) * Math.PI) / 180;
+            const event = new Event('devicemotion');
+            Object.defineProperty(event, 'accelerationIncludingGravity', {
+              value: { x: 9.81 * Math.sin(a), y: 0, z: 9.81 * Math.cos(a) },
+            });
+            window.dispatchEvent(event);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+        },
+        { from, to, duration },
+      );
+    };
+    await movement(0, 0, 500);
+    await expect(page.locator('.workout__hint')).toContainText('Complete the whole movement');
+    await movement(0, peak, 600);
+    await movement(peak, peak, 300);
+    await expect(page.locator('.rep-count')).toHaveText('0');
+    await movement(peak, 0, 600);
+    await movement(0, 0, 250);
+    await expect(page.locator('.rep-count')).toHaveText('1');
+    await movement(0, peak, 600);
+    await movement(peak, peak, 300);
+    await expect(page.locator('.rep-count')).toHaveText('1');
+    await movement(peak, 0, 600);
+    await movement(0, 0, 250);
+    await expect(page.getByRole('heading', { name: 'Workout complete' })).toBeVisible();
+  });
+}

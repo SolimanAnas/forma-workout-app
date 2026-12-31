@@ -21,6 +21,9 @@ export class ActiveWorkout {
   private sensorStarted = false;
   private sensorEnabled = false;
   private samples = 0;
+  private resting = false;
+  private motionSuspended = false;
+  private calibratedOnce = false;
   private readonly updateListeners = new Set<SnapshotListener>();
   private readonly finishListeners = new Set<() => void>();
 
@@ -55,9 +58,20 @@ export class ActiveWorkout {
         }
         this.sensorStarted = true;
         this.unsubscribe = this.manager.subscribe(profile.sensor, (sample) => {
-          if (!this.sensorEnabled || this.stopped) return;
+          if (!this.sensorEnabled || this.stopped || this.motionSuspended || this.engine.finished)
+            return;
           this.samples++;
+          if (this.engine.snapshot(this.now()).phase === 'RESTING') {
+            if (!this.resting) this.detector?.reset();
+            this.resting = true;
+            return;
+          }
+          if (this.resting) {
+            this.resting = false;
+            this.detector?.reset();
+          }
           const rep = this.detector?.push(sample);
+          if (this.detector?.ready) this.calibratedOnce = true;
           if (rep?.valid) this.engine.registerRep(this.now());
         });
       } catch {
@@ -69,6 +83,19 @@ export class ActiveWorkout {
   /** Number of sensor samples received so far — used to detect a dead sensor feed. */
   get sampleCount(): number {
     return this.samples;
+  }
+
+  get sensorCalibratedOnce(): boolean {
+    return this.calibratedOnce;
+  }
+
+  get sensorReady(): boolean {
+    return this.detector?.ready ?? false;
+  }
+
+  suspendMotion(hidden: boolean): void {
+    this.motionSuspended = hidden;
+    this.detector?.reset();
   }
 
   /** Manual rep — used on devices without motion sensors and in tests. */
@@ -124,6 +151,11 @@ export class ActiveWorkout {
     const now = this.now();
     this.engine.tick(now);
     const snapshot = this.engine.snapshot(now);
+    const rest = snapshot.phase === 'RESTING';
+    if (this.resting !== rest) {
+      this.resting = rest;
+      this.detector?.reset();
+    }
     for (const fn of this.updateListeners) fn(snapshot);
     if (this.engine.finished) {
       this.stop();
