@@ -58,7 +58,12 @@ export function demo(id: string, name: string, embedded = false): HTMLElement[] 
     panel.append(views);
   }
   panel.append(image, fallback, el('div', { class: 'demo__copy' }, [status, actions]));
-  image.onload = () => image.classList.remove('is-loading');
+  image.onload = () => {
+    image.classList.remove('is-loading');
+    // Soften the change of pose; the caption and picture are already the new step.
+    if (!motion?.matches)
+      image.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  };
   let index = 0;
   function stop() {
     window.clearInterval(timer);
@@ -110,15 +115,18 @@ export function demo(id: string, name: string, embedded = false): HTMLElement[] 
       show((index + 1) % steps.length);
     }, 3000);
   };
+  let wasOpen = false;
   function sync() {
     stop();
-    if (isOpen()) {
+    wasOpen = isOpen();
+    // Keep the panel when closing so the disclosure can collapse smoothly.
+    if (wasOpen) {
       box.append(panel);
       show(0);
-    } else panel.remove();
+    }
   }
   disclosure?.addEventListener('toggle', () => {
-    if (isOpen() !== box.contains(panel)) sync();
+    if (isOpen() !== wasOpen) sync();
   });
   if (isOpen()) sync();
   return [box];

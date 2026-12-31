@@ -34,14 +34,24 @@ async function bootstrap(): Promise<void> {
 
   const router = new Router(outlet, 'home')
     .add({ path: 'home', title: 'Today', render: renderHome })
-    .add({ path: 'progress', title: 'Progress', render: renderProgress })
+    .add({ path: 'progress', title: 'Progress', nested: true, render: renderProgress })
     .add({ path: 'workout', title: 'Workout', render: renderWorkout })
-    .add({ path: 'exercise', title: 'Exercise', render: renderExercise })
+    .add({ path: 'exercise', title: 'Exercise', nested: true, render: renderExercise })
     .add({ path: 'gym', title: 'Gym', render: renderGym })
     .add({ path: 'calendar', title: 'Calendar', render: renderCalendar })
     .add({ path: 'settings', title: 'Settings', render: renderProfile })
-    .add({ path: 'active-workout', title: 'Active workout', render: renderActiveWorkout })
-    .add({ path: 'sensor-diag', title: 'Sensor diagnostics', render: renderSensorDiag })
+    .add({
+      path: 'active-workout',
+      title: 'Active workout',
+      nested: true,
+      render: renderActiveWorkout,
+    })
+    .add({
+      path: 'sensor-diag',
+      title: 'Sensor diagnostics',
+      nested: true,
+      render: renderSensorDiag,
+    })
     // The old Exercises tab duplicated the Workout library; keep its links working.
     .alias('exercises', 'workout');
 

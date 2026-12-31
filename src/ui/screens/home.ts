@@ -115,7 +115,7 @@ function challengeCard(data: DashboardData): HTMLElement {
             'aria-valuemax': String(c.target),
             'aria-valuenow': String(Math.min(done, c.target)),
           },
-          [el('div', { class: 'bar__fill', style: `width:${pct}%` })],
+          [el('div', { class: 'bar__fill', style: `--p:${pct / 100}` })],
         ),
         el('span', { class: 'challenge__count' }, [
           `${done} / ${c.target}${c.kind === 'duration' ? ' s' : ' reps'}`,
@@ -165,7 +165,7 @@ function statsRow(data: DashboardData): HTMLElement {
         'aria-valuemax': '100',
         'aria-valuenow': String(pct),
       },
-      [el('div', { class: 'bar__fill', style: `width:${pct}%` })],
+      [el('div', { class: 'bar__fill', style: `--p:${pct / 100}` })],
     ),
   );
   const streak = statTile(String(data.streak), 'day streak', data.streak > 0 ? 'amber' : 'default');

@@ -1,4 +1,5 @@
 import { el } from '../dom';
+import { icon } from '../icons';
 
 /**
  * Lightweight, animated SVG/CSS charts on the app's design tokens (no chart library).
@@ -35,20 +36,17 @@ export function levelRing(pct: number, centerTop: string, centerBottom: string):
   return wrap;
 }
 
-/** Vertical bar chart with day labels; bars grow from 0 on mount. */
+/** Vertical bar chart with day labels; bars rise into place on mount. */
 export function weekBars(week: { label: string; reps: number; active: boolean }[]): HTMLElement {
   const max = Math.max(1, ...week.map((d) => d.reps));
   const bars = el('div', { class: 'chart__bars' });
 
   week.forEach((d, i) => {
     const fill = el('div', { class: 'chart__bar' });
-    fill.style.height = '0%';
-    fill.style.transitionDelay = `${i * 0.05}s`;
+    fill.style.animationDelay = `${i * 0.03}s`;
     if (d.active) fill.classList.add('is-active');
     const targetPct = d.reps > 0 ? Math.max(8, Math.round((d.reps / max) * 100)) : 2;
-    requestAnimationFrame(() => {
-      fill.style.height = `${targetPct}%`;
-    });
+    fill.style.height = `${targetPct}%`;
 
     bars.append(
       el('div', { class: 'chart__col' }, [
@@ -73,7 +71,9 @@ export function streakStrip(days: boolean[], streak: number): HTMLElement {
 
   return el('div', { class: 'streak' }, [
     el('div', { class: 'streak__main' }, [
-      el('div', { class: 'streak__flame' }, [streak > 0 ? '🔥' : '💤']),
+      el('div', { class: `streak__flame${streak > 0 ? ' is-lit' : ''}`, 'aria-hidden': 'true' }, [
+        icon('flame', 36),
+      ]),
       el('div', {}, [
         el('div', { class: 'streak__num' }, [String(streak)]),
         el('div', { class: 'streak__label' }, ['day streak']),

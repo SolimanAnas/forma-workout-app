@@ -60,7 +60,7 @@ function cameraSection(outlet: HTMLElement): HTMLElement {
   }
 
   const count = el('div', { class: 'mono', style: 'font-size:2.6rem;font-weight:800' }, ['0']);
-  const barFill = el('div', { class: 'bar__fill', style: 'width:0%' });
+  const barFill = el('div', { class: 'bar__fill' });
   const bar = el('div', { class: 'bar' }, [barFill]);
   const status = el('div', { class: 'exercise-item__meta' }, ['Camera off.']);
   const toggle = el('button', { class: 'btn btn--primary', type: 'button' }, ['Start camera']);
@@ -76,7 +76,7 @@ function cameraSection(outlet: HTMLElement): HTMLElement {
     source = null;
     toggle.textContent = 'Start camera';
     status.textContent = 'Camera off.';
-    barFill.style.width = '0%';
+    barFill.style.setProperty('--p', '0');
   };
 
   const start = async (): Promise<void> => {
@@ -98,7 +98,7 @@ function cameraSection(outlet: HTMLElement): HTMLElement {
         count.textContent = String(c);
       },
       (_sample, signal) => {
-        barFill.style.width = `${Math.max(0, Math.min(100, (signal / 25) * 100))}%`;
+        barFill.style.setProperty('--p', String(Math.max(0, Math.min(1, signal / 25))));
       },
     );
   };

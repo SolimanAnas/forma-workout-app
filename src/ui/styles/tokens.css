@@ -75,7 +75,15 @@
   --stretch-display: 72%; /* condensed scoreboard width */
   --tracking-label: 0.14em;
 
+  /* Motion: respond at once, arrive gently, leave faster than you came. */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-settle: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --motion-press: 110ms;
+  --motion-fast: 160ms;
+  --motion-state: 220ms;
+  --motion-panel: 280ms;
+  --motion-exit: 150ms;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 

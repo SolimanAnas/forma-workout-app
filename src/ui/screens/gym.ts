@@ -527,7 +527,7 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
   ]);
   back.addEventListener('click', () => renderBuilder(splitId, day, container));
   const counter = el('span', { class: 'gym-session__count', 'aria-live': 'polite' }, ['0 done']);
-  const fill = el('div', { class: 'bar__fill', style: 'width:0%' });
+  const fill = el('div', { class: 'bar__fill' });
   container.append(
     el('div', { class: 'gym-session__bar' }, [
       back,
@@ -549,7 +549,7 @@ function renderSession(splitId: string, day: GymDay, container: HTMLElement): vo
   const done = new Set<string>();
   const update = (): void => {
     counter.textContent = `${done.size} of ${total} done`;
-    fill.style.width = `${total ? Math.round((done.size / total) * 100) : 0}%`;
+    fill.style.setProperty('--p', String(total ? done.size / total : 0));
   };
 
   for (const [category, slots] of groups) {
