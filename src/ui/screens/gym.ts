@@ -2,6 +2,8 @@ import { ACCESSORY_POOL, GYM_SPLITS, getGymSplit } from '../../domain/gym/splits
 import type { GymDay, GymSlot, SlotOption } from '../../domain/gym/types';
 import { clearGymSelections, loadGymSelections, saveGymSelection } from '../../data/gym-selections';
 import { el, screen } from '../dom';
+import { exerciseImage } from '../exercise-image';
+import { GYM_IMAGES } from '../gym-images';
 import { icon } from '../icons';
 import { toast } from '../components/toast';
 import { backLink } from './exercise';
@@ -59,6 +61,22 @@ function matchesQuery(haystack: string, query: string): boolean {
   return normalizeSearch(query)
     .split(' ')
     .every((word) => normalized.includes(word));
+}
+
+function thumbnail(name: string): HTMLElement {
+  const id = GYM_IMAGES.get(name);
+  if (!id) return el('span', { hidden: true });
+  const img = el('img', {
+    class: 'gym-thumbnail',
+    alt: '',
+    width: 52,
+    height: 52,
+    loading: 'lazy',
+    decoding: 'async',
+  });
+  img.addEventListener('error', () => img.remove(), { once: true });
+  img.src = exerciseImage(id);
+  return img;
 }
 
 function searchField(label: string, placeholder: string): HTMLInputElement {
@@ -185,8 +203,13 @@ function renderSplitList(outlet: HTMLElement): void {
     for (const { option, locations } of found) {
       results.append(
         el('div', { class: 'card gym-result' }, [
-          el('div', { class: 'slot__exercise' }, [option.name]),
-          el('div', { class: 'slot__meta' }, [option.region]),
+          el('div', { class: 'gym-result__summary' }, [
+            thumbnail(option.name),
+            el('div', {}, [
+              el('div', { class: 'slot__exercise' }, [option.name]),
+              el('div', { class: 'slot__meta' }, [option.region]),
+            ]),
+          ]),
           el(
             'div',
             { class: 'gym-result__links' },
@@ -370,7 +393,8 @@ function slotCard(
       indicator,
     ]),
     el('div', { class: 'slot__pick' }, [
-      el('div', {}, [
+      thumbnail(selected.name),
+      el('div', { class: 'slot__description' }, [
         el('div', { class: 'slot__exercise' }, [selected.name]),
         el('div', { class: 'slot__meta' }, [`${selected.region} · ${prescription(s, selected)}`]),
       ]),
@@ -451,6 +475,7 @@ function picker(
       'button',
       { class: `opt${isSel ? ' is-sel' : ''}${isCov ? ' is-covered' : ''}`, type: 'button' },
       [
+        thumbnail(o.name),
         el('span', { class: 'opt__name' }, [o.name]),
         el('span', { class: 'opt__region' }, [isCov ? `${o.region} · already covered` : o.region]),
       ],
